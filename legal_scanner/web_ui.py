@@ -248,6 +248,32 @@ HTML_APP = r"""<!DOCTYPE html>
       font-size: 0.82rem;
       white-space: pre-wrap;
     }
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .lang-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent-2);
+      color: #fff;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
     footer {
       text-align: center;
       color: var(--muted);
@@ -261,44 +287,50 @@ HTML_APP = r"""<!DOCTYPE html>
   <header>
     <div class="header-inner">
       <div class="brand">
-        <h1>Legal Privacy Scanner &amp; DPO Toolkit</h1>
-        <p>RGPD / LOPDGDD Privacy Evaluator, Passive Infra Auditor, DPIA Triage &amp; First-Layer Builder</p>
+        <h1 data-i18n="title">Legal Privacy Scanner &amp; DPO Toolkit</h1>
+        <p data-i18n="subtitle">RGPD / LOPDGDD Privacy Evaluator, Passive Infra Auditor, DPIA Triage &amp; First-Layer Builder</p>
       </div>
-      <span class="badge">v0.3.0 · Apache-2.0 · Aram Zaldivar Rodriguez</span>
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button id="lang-en" class="lang-btn active" onclick="setLang('en')">EN</button>
+          <button id="lang-es" class="lang-btn" onclick="setLang('es')">ES</button>
+        </div>
+        <span class="badge">v0.3.0 · Apache-2.0 · Aram Zaldivar Rodriguez</span>
+      </div>
     </div>
   </header>
 
   <main>
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('scanner', this)">1. Privacy &amp; Infra Scanner</button>
-      <button class="tab-btn" onclick="switchTab('dpia', this)">2. DPIA (EIPD) Triage Wizard</button>
-      <button class="tab-btn" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
+      <button class="tab-btn active" data-i18n="tab1" onclick="switchTab('scanner', this)">1. Privacy &amp; Infra Scanner</button>
+      <button class="tab-btn" data-i18n="tab2" onclick="switchTab('dpia', this)">2. DPIA (EIPD) Triage Wizard</button>
+      <button class="tab-btn" data-i18n="tab3" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
     </div>
 
     <!-- TAB 1: SCANNER -->
     <section id="tab-scanner" class="panel active">
       <div class="card">
-        <h2>Evaluate a Website URL or Privacy Policy Text</h2>
+        <h2 data-i18n="t1_heading">Evaluate a Website URL or Privacy Policy Text</h2>
         <div class="grid-2">
           <div>
-            <label for="scan-url">Live Website or Privacy Policy URL</label>
+            <label for="scan-url" data-i18n="t1_url_lbl">Live Website or Privacy Policy URL</label>
             <input id="scan-url" type="url" placeholder="https://example.com/politica-de-privacidad/" />
             <div class="row">
               <label class="checkbox-inline">
                 <input id="scan-infra" type="checkbox" checked />
-                Include Passive DNS / TLS / Vendor Cross-Check
+                <span data-i18n="t1_infra_chk">Include Passive DNS / TLS / Vendor Cross-Check</span>
               </label>
             </div>
             <div class="row">
-              <button id="btn-scan-url" class="btn" onclick="runUrlScan()">Scan Live URL</button>
+              <button id="btn-scan-url" class="btn" data-i18n="t1_btn_url" onclick="runUrlScan()">Scan Live URL</button>
             </div>
           </div>
           <div>
-            <label for="scan-text">Or Paste Privacy Policy Text (Offline Mode)</label>
-            <textarea id="scan-text" placeholder="Paste privacy policy text here (useful if a site has an anti-bot challenge)..."></textarea>
+            <label for="scan-text" data-i18n="t1_text_lbl">Or Paste Privacy Policy Text (Offline Mode)</label>
+            <textarea id="scan-text" data-i18n-ph="t1_text_ph" placeholder="Paste privacy policy text here (useful if a site has an anti-bot challenge)..."></textarea>
             <div class="row">
-              <input id="scan-domain" type="text" placeholder="Optional domain for DNS cross-check (e.g. example.com)" style="flex: 1;" />
-              <button id="btn-scan-text" class="btn" onclick="runTextScan()">Evaluate Text</button>
+              <input id="scan-domain" type="text" data-i18n-ph="t1_dom_ph" placeholder="Optional domain for DNS cross-check (e.g. example.com)" style="flex: 1;" />
+              <button id="btn-scan-text" class="btn" data-i18n="t1_btn_text" onclick="runTextScan()">Evaluate Text</button>
             </div>
           </div>
         </div>
@@ -308,7 +340,7 @@ HTML_APP = r"""<!DOCTYPE html>
         <div class="card">
           <div class="score-hero">
             <div>
-              <div style="color:var(--muted);font-size:0.85rem;">RGPD / LOPDGDD Maturity Index</div>
+              <div style="color:var(--muted);font-size:0.85rem;" data-i18n="t1_index_lbl">RGPD / LOPDGDD Maturity Index</div>
               <div id="res-band" style="font-weight:700;font-size:1.1rem;margin-top:0.2rem;"></div>
             </div>
             <div style="text-align:right;">
@@ -317,16 +349,21 @@ HTML_APP = r"""<!DOCTYPE html>
             </div>
           </div>
           <div class="row" style="margin-top:0;margin-bottom:1rem;">
-            <button class="btn btn-secondary" onclick="downloadMarkdown()">Download Markdown Report (.md)</button>
-            <button class="btn btn-secondary" onclick="downloadJson()">Download JSON Evidence (.json)</button>
+            <button class="btn btn-secondary" data-i18n="dl_md" onclick="downloadMarkdown()">Download Markdown Report (.md)</button>
+            <button class="btn btn-secondary" data-i18n="dl_json" onclick="downloadJson()">Download JSON Evidence (.json)</button>
           </div>
           <div id="res-redflags"></div>
           <div id="res-infra"></div>
-          <h3 style="margin-top:1.25rem;font-size:1rem;">12-Point Art. 13 RGPD / LOPDGDD Rubric</h3>
+          <h3 style="margin-top:1.25rem;font-size:1rem;" data-i18n="t1_rubric_title">12-Point Art. 13 RGPD / LOPDGDD Rubric</h3>
           <div style="overflow-x:auto;">
             <table>
               <thead>
-                <tr><th>Criterion</th><th>Score</th><th>Status</th><th>Recommended Action</th></tr>
+                <tr>
+                  <th data-i18n="th_crit">Criterion</th>
+                  <th data-i18n="th_score">Score</th>
+                  <th data-i18n="th_status">Status</th>
+                  <th data-i18n="th_action">Recommended Action</th>
+                </tr>
               </thead>
               <tbody id="res-criteria"></tbody>
             </table>
@@ -473,6 +510,67 @@ HTML_APP = r"""<!DOCTYPE html>
   </footer>
 
   <script>
+    const I18N = {
+      en: {
+        title: "Legal Privacy Scanner & DPO Toolkit",
+        subtitle: "RGPD / LOPDGDD Privacy Evaluator, Passive Infra Auditor, DPIA Triage & First-Layer Builder",
+        tab1: "1. Privacy & Infra Scanner",
+        tab2: "2. DPIA (EIPD) Triage Wizard",
+        tab3: "3. First-Layer & ROPA Builder",
+        t1_heading: "Evaluate a Website URL or Privacy Policy Text",
+        t1_url_lbl: "Live Website or Privacy Policy URL",
+        t1_infra_chk: "Include Passive DNS / TLS / Vendor Cross-Check",
+        t1_btn_url: "Scan Live URL",
+        t1_text_lbl: "Or Paste Privacy Policy Text (Offline Mode)",
+        t1_text_ph: "Paste privacy policy text here (useful if a site has an anti-bot challenge)...",
+        t1_dom_ph: "Optional domain for DNS cross-check (e.g. example.com)",
+        t1_btn_text: "Evaluate Text",
+        t1_index_lbl: "RGPD / LOPDGDD Maturity Index",
+        t1_rubric_title: "12-Point Art. 13 RGPD / LOPDGDD Rubric",
+        dl_md: "Download Markdown Report (.md)",
+        dl_json: "Download JSON Evidence (.json)",
+        th_crit: "Criterion", th_score: "Score", th_status: "Status", th_action: "Recommended Action"
+      },
+      es: {
+        title: "Legal Privacy Scanner & Kit para DPD/DPO",
+        subtitle: "Evaluador RGPD / LOPDGDD, Auditoría Pasiva de Infraestructura, Triaje EIPD y Generador Primera Capa / RAT",
+        tab1: "1. Escáner de Privacidad e Infra",
+        tab2: "2. Asistente Triaje EIPD (DPIA)",
+        tab3: "3. Primera Capa y RAT (Art. 30)",
+        t1_heading: "Evaluar una URL Web o Texto de Política de Privacidad",
+        t1_url_lbl: "URL de la Web o Política de Privacidad",
+        t1_infra_chk: "Incluir Auditoría Pasiva DNS / TLS / Proveedores",
+        t1_btn_url: "Escanear URL",
+        t1_text_lbl: "O Pega el Texto de la Política (Modo Offline)",
+        t1_text_ph: "Pega aquí el texto de la política de privacidad (útil si hay desafío antibot)...",
+        t1_dom_ph: "Dominio opcional para cruce DNS (ej. ejemplo.es)",
+        t1_btn_text: "Evaluar Texto",
+        t1_index_lbl: "Índice de Madurez RGPD / LOPDGDD",
+        t1_rubric_title: "Rúbrica de 12 Criterios (Art. 13 RGPD / LOPDGDD)",
+        dl_md: "Descargar Informe Markdown (.md)",
+        dl_json: "Descargar Evidencia JSON (.json)",
+        th_crit: "Criterio", th_score: "Puntuación", th_status: "Estado", th_action: "Acción Recomendada"
+      }
+    };
+
+    function setLang(lang) {
+      const current = lang === "es" ? "es" : "en";
+      localStorage.setItem("lps_lang", current);
+      document.documentElement.lang = current;
+      document.getElementById("lang-en").classList.toggle("active", current === "en");
+      document.getElementById("lang-es").classList.toggle("active", current === "es");
+      const dict = I18N[current];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+        const k = el.getAttribute("data-i18n-ph");
+        if (dict[k]) el.setAttribute("placeholder", dict[k]);
+      });
+    }
+    setLang(localStorage.getItem("lps_lang") || "en");
+
     let lastPayload = null;
     let lastMarkdown = "";
 

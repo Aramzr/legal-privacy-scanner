@@ -188,6 +188,32 @@
       font-size: 0.82rem;
       white-space: pre-wrap;
     }
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .lang-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent-2);
+      color: #fff;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
     footer {
       text-align: center;
       color: var(--muted);
@@ -201,36 +227,42 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <h1>Legal Privacy Scanner &amp; DPO Toolkit</h1>
-        <p>100% Client-Side Browser Edition · RGPD / LOPDGDD Policy Evaluator, DPIA Triage &amp; First-Layer / ROPA Builder</p>
+        <h1 data-i18n="title">Legal Privacy Scanner &amp; DPO Toolkit</h1>
+        <p data-i18n="subtitle">100% Client-Side Browser Edition · RGPD / LOPDGDD Policy Evaluator, DPIA Triage &amp; First-Layer / ROPA Builder</p>
       </div>
-      <a class="badge" href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer">
-        GitHub · Aramzr/legal-privacy-scanner
-      </a>
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button id="lang-en" class="lang-btn active" onclick="setLang('en')">EN</button>
+          <button id="lang-es" class="lang-btn" onclick="setLang('es')">ES</button>
+        </div>
+        <a class="badge" href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer">
+          GitHub · Aramzr/legal-privacy-scanner
+        </a>
+      </div>
     </div>
   </header>
 
   <main>
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('scanner', this)">1. Privacy Policy Evaluator</button>
-      <button class="tab-btn" onclick="switchTab('dpia', this)">2. DPIA (EIPD) &amp; LIA Triage</button>
-      <button class="tab-btn" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
+      <button class="tab-btn active" data-i18n="tab1" onclick="switchTab('scanner', this)">1. Privacy Policy Evaluator</button>
+      <button class="tab-btn" data-i18n="tab2" onclick="switchTab('dpia', this)">2. DPIA (EIPD) &amp; LIA Triage</button>
+      <button class="tab-btn" data-i18n="tab3" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
     </div>
 
     <!-- TAB 1: CLIENT-SIDE POLICY EVALUATOR -->
     <section id="tab-scanner" class="panel active">
       <div class="card">
-        <h2>Evaluate a Privacy Policy (12-Point Art. 13 RGPD / LOPDGDD Rubric)</h2>
-        <div class="info-note">
+        <h2 data-i18n="t1_heading">Evaluate a Privacy Policy (12-Point Art. 13 RGPD / LOPDGDD Rubric)</h2>
+        <div class="info-note" data-i18n-html="t1_note">
           Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> from the <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repo</a>.
         </div>
-        <label for="policy-label">Entity / Policy Label (Optional)</label>
-        <input id="policy-label" type="text" placeholder="e.g. Example Legal S.L. — Privacy Policy" style="margin-bottom:0.8rem;" />
-        <label for="scan-text">Paste Privacy Policy Text</label>
-        <textarea id="scan-text" placeholder="Paste your Spanish or English privacy policy text here..."></textarea>
+        <label for="policy-label" data-i18n="t1_label_lbl">Entity / Policy Label (Optional)</label>
+        <input id="policy-label" type="text" data-i18n-ph="t1_label_ph" placeholder="e.g. Example Legal S.L. — Privacy Policy" style="margin-bottom:0.8rem;" />
+        <label for="scan-text" data-i18n="t1_text_lbl">Paste Privacy Policy Text</label>
+        <textarea id="scan-text" data-i18n-ph="t1_text_ph" placeholder="Paste your Spanish or English privacy policy text here..."></textarea>
         <div class="row">
-          <button class="btn" onclick="evaluatePolicyClient()">Evaluate Policy</button>
-          <button class="btn btn-secondary" onclick="loadSamplePolicy()">Load Sample Policy (With Red Flags)</button>
+          <button class="btn" data-i18n="t1_btn_eval" onclick="evaluatePolicyClient()">Evaluate Policy</button>
+          <button class="btn btn-secondary" data-i18n="t1_btn_sample" onclick="loadSamplePolicy()">Load Sample Policy (With Red Flags)</button>
         </div>
       </div>
 
@@ -238,7 +270,7 @@
         <div class="card">
           <div class="score-hero">
             <div>
-              <div style="color:var(--muted);font-size:0.85rem;">RGPD / LOPDGDD Maturity Index</div>
+              <div style="color:var(--muted);font-size:0.85rem;" data-i18n="t1_index_lbl">RGPD / LOPDGDD Maturity Index</div>
               <div id="res-band" style="font-weight:700;font-size:1.1rem;margin-top:0.2rem;"></div>
             </div>
             <div style="text-align:right;">
@@ -247,15 +279,20 @@
             </div>
           </div>
           <div class="row" style="margin-top:0;margin-bottom:1rem;">
-            <button class="btn btn-secondary" onclick="downloadPolicyMd()">Download Markdown Report (.md)</button>
-            <button class="btn btn-secondary" onclick="downloadPolicyJson()">Download JSON (.json)</button>
+            <button class="btn btn-secondary" data-i18n="dl_md" onclick="downloadPolicyMd()">Download Markdown Report (.md)</button>
+            <button class="btn btn-secondary" data-i18n="dl_json" onclick="downloadPolicyJson()">Download JSON (.json)</button>
           </div>
           <div id="res-redflags"></div>
-          <h3 style="margin-top:1.25rem;font-size:1rem;">12-Point Art. 13 RGPD / LOPDGDD Rubric</h3>
+          <h3 style="margin-top:1.25rem;font-size:1rem;" data-i18n="t1_rubric_title">12-Point Art. 13 RGPD / LOPDGDD Rubric</h3>
           <div style="overflow-x:auto;">
             <table>
               <thead>
-                <tr><th>Criterion</th><th>Score</th><th>Status</th><th>Recommended Action</th></tr>
+                <tr>
+                  <th data-i18n="th_crit">Criterion</th>
+                  <th data-i18n="th_score">Score</th>
+                  <th data-i18n="th_status">Status</th>
+                  <th data-i18n="th_action">Recommended Action</th>
+                </tr>
               </thead>
               <tbody id="res-criteria"></tbody>
             </table>
@@ -267,56 +304,56 @@
     <!-- TAB 2: DPIA & LIA WIZARD -->
     <section id="tab-dpia" class="panel">
       <div class="card">
-        <h2>AEPD / Art. 35 RGPD DPIA (EIPD) &amp; Art. 6.1.f LIA Triage Wizard</h2>
-        <p style="color:var(--muted);font-size:0.9rem;margin-top:0;">
+        <h2 data-i18n="t2_heading">AEPD / Art. 35 RGPD DPIA (EIPD) &amp; Art. 6.1.f LIA Triage Wizard</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-top:0;" data-i18n-html="t2_desc">
           Select all risk criteria that apply. Under AEPD Art. 35.4 / EDPB WP248, meeting <strong>2 or more</strong> triggers requires a formal DPIA.
         </p>
         <div class="grid-2" style="margin-bottom:0.9rem;">
           <div>
-            <label for="dpia-name">Processing Activity Name</label>
-            <input id="dpia-name" type="text" placeholder="e.g. Customer Portal &amp; Automated Triage" />
+            <label for="dpia-name" data-i18n="t2_act_lbl">Processing Activity Name</label>
+            <input id="dpia-name" type="text" data-i18n-ph="t2_act_ph" placeholder="e.g. Customer Portal &amp; Automated Triage" />
           </div>
           <div>
-            <label for="dpia-controller">Data Controller (Responsable)</label>
+            <label for="dpia-controller" data-i18n="t2_ctrl_lbl">Data Controller (Responsable)</label>
             <input id="dpia-controller" type="text" placeholder="e.g. Acme Legal S.L." />
           </div>
         </div>
         <div class="grid-2" id="dpia-checks">
-          <label class="checkbox-inline"><input type="checkbox" value="profiling" /> Evaluation, scoring, or profiling (Art. 35.3.a)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="automated_decisions" /> Automated decisions with legal/significant effect (Art. 22)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="systematic_monitoring" /> Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="sensitive_data" /> Special categories (Art. 9) or criminal data (Art. 10)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="large_scale" /> Large-scale data processing</label>
-          <label class="checkbox-inline"><input type="checkbox" value="dataset_matching" /> Matching or combining datasets across sources</label>
-          <label class="checkbox-inline"><input type="checkbox" value="vulnerable_subjects" /> Vulnerable subjects (minors &lt;14, patients, employees)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="innovative_tech" /> Innovative technology, AI, or biometrics</label>
-          <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> Non-adequate transfers (Cap. V) or denial of rights/service</label>
+          <label class="checkbox-inline"><input type="checkbox" value="profiling" /> <span data-i18n="dpia_1">Evaluation, scoring, or profiling (Art. 35.3.a)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="automated_decisions" /> <span data-i18n="dpia_2">Automated decisions with legal/significant effect (Art. 22)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="systematic_monitoring" /> <span data-i18n="dpia_3">Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="sensitive_data" /> <span data-i18n="dpia_4">Special categories (Art. 9) or criminal data (Art. 10)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="large_scale" /> <span data-i18n="dpia_5">Large-scale data processing</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="dataset_matching" /> <span data-i18n="dpia_6">Matching or combining datasets across sources</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="vulnerable_subjects" /> <span data-i18n="dpia_7">Vulnerable subjects (minors &lt;14, patients, employees)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="innovative_tech" /> <span data-i18n="dpia_8">Innovative technology, AI, or biometrics</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> <span data-i18n="dpia_9">Non-adequate transfers (Cap. V) or denial of rights/service</span></label>
         </div>
 
         <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border);">
           <label class="checkbox-inline" style="margin-bottom:0.6rem;">
             <input id="lia-enabled" type="checkbox" onchange="toggleLia()" />
-            <strong>Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderaci&oacute;n)</strong>
+            <strong data-i18n="t2_lia_toggle">Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderación)</strong>
           </label>
           <div id="lia-box" style="display:none;">
             <div class="grid-2">
-              <label class="checkbox-inline"><input id="lia-purpose" type="checkbox" checked /> Clear, real &amp; lawful legitimate interest</label>
-              <label class="checkbox-inline"><input id="lia-necessary" type="checkbox" checked /> Strictly necessary (no less intrusive way)</label>
-              <label class="checkbox-inline"><input id="lia-expectation" type="checkbox" /> Subject would reasonably expect this processing</label>
-              <label class="checkbox-inline"><input id="lia-mitigated" type="checkbox" /> Low impact or strong safeguards applied</label>
-              <label class="checkbox-inline"><input id="lia-optout" type="checkbox" checked /> Easy Art. 21 right-to-object / opt-out available</label>
+              <label class="checkbox-inline"><input id="lia-purpose" type="checkbox" checked /> <span data-i18n="lia_1">Clear, real &amp; lawful legitimate interest</span></label>
+              <label class="checkbox-inline"><input id="lia-necessary" type="checkbox" checked /> <span data-i18n="lia_2">Strictly necessary (no less intrusive way)</span></label>
+              <label class="checkbox-inline"><input id="lia-expectation" type="checkbox" /> <span data-i18n="lia_3">Subject would reasonably expect this processing</span></label>
+              <label class="checkbox-inline"><input id="lia-mitigated" type="checkbox" /> <span data-i18n="lia_4">Low impact or strong safeguards applied</span></label>
+              <label class="checkbox-inline"><input id="lia-optout" type="checkbox" checked /> <span data-i18n="lia_5">Easy Art. 21 right-to-object / opt-out available</span></label>
             </div>
             <div style="margin-top:0.6rem;">
-              <label for="lia-note">LIA Justification Note (Optional)</label>
-              <input id="lia-note" type="text" placeholder="e.g. B2B existing client communications with 1-click unsubscribe" />
+              <label for="lia-note" data-i18n="t2_lia_note_lbl">LIA Justification Note (Optional)</label>
+              <input id="lia-note" type="text" data-i18n-ph="t2_lia_note_ph" placeholder="e.g. B2B existing client communications with 1-click unsubscribe" />
             </div>
           </div>
         </div>
 
         <div class="row">
-          <button class="btn" onclick="evaluateDpiaClient()">Run DPIA &amp; LIA Triage</button>
-          <button id="btn-dpia-md" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaMd()">Download Record (.md)</button>
-          <button id="btn-dpia-json" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaJson()">Download JSON (.json)</button>
+          <button class="btn" data-i18n="t2_btn_run" onclick="evaluateDpiaClient()">Run DPIA &amp; LIA Triage</button>
+          <button id="btn-dpia-md" class="btn btn-secondary" style="display:none;" data-i18n="dl_rec_md" onclick="downloadDpiaMd()">Download Record (.md)</button>
+          <button id="btn-dpia-json" class="btn btn-secondary" style="display:none;" data-i18n="dl_json" onclick="downloadDpiaJson()">Download JSON (.json)</button>
         </div>
         <div id="dpia-result" style="margin-top:1rem;"></div>
       </div>
@@ -325,64 +362,64 @@
     <!-- TAB 3: FIRST LAYER & ROPA -->
     <section id="tab-firstlayer" class="panel">
       <div class="card">
-        <h2>Art. 13 &ldquo;First-Layer&rdquo; (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
+        <h2 data-i18n="t3_heading">Art. 13 &ldquo;First-Layer&rdquo; (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
         <div class="grid-2">
           <div>
-            <label for="fl-controller">Data Controller (Responsable)</label>
+            <label for="fl-controller" data-i18n="t3_ctrl">Data Controller (Responsable)</label>
             <input id="fl-controller" type="text" placeholder="e.g. Acme Legal S.L. (NIF B12345678)" />
           </div>
           <div>
-            <label for="fl-dpo">DPO Contact (Optional)</label>
+            <label for="fl-dpo" data-i18n="t3_dpo">DPO Contact (Optional)</label>
             <input id="fl-dpo" type="text" placeholder="e.g. dpo@acme.es" />
           </div>
           <div>
-            <label for="fl-purpose">Purpose (Finalidad)</label>
-            <input id="fl-purpose" type="text" placeholder="e.g. Responding to contact requests and quotes" />
+            <label for="fl-purpose" data-i18n="t3_purpose">Purpose (Finalidad)</label>
+            <input id="fl-purpose" type="text" data-i18n-ph="t3_purpose_ph" placeholder="e.g. Responding to contact requests and quotes" />
           </div>
           <div>
-            <label for="fl-basis">Legal Basis (Base jur&iacute;dica)</label>
+            <label for="fl-basis" data-i18n="t3_basis">Legal Basis (Base jurídica)</label>
             <select id="fl-basis">
-              <option value="Art. 6.1.a RGPD — Consentimiento del interesado">Consent (Art. 6.1.a RGPD)</option>
-              <option value="Art. 6.1.b RGPD — Ejecución de un contrato o medidas precontractuales">Contract / Pre-contractual (Art. 6.1.b RGPD)</option>
-              <option value="Art. 6.1.c RGPD — Obligación legal aplicable">Legal Obligation (Art. 6.1.c RGPD)</option>
-              <option value="Art. 6.1.f RGPD — Interés legítimo">Legitimate Interest (Art. 6.1.f RGPD)</option>
+              <option value="Art. 6.1.a RGPD — Consentimiento del interesado" data-i18n="b_consent">Consent (Art. 6.1.a RGPD)</option>
+              <option value="Art. 6.1.b RGPD — Ejecución de un contrato o medidas precontractuales" data-i18n="b_contract">Contract / Pre-contractual (Art. 6.1.b RGPD)</option>
+              <option value="Art. 6.1.c RGPD — Obligación legal aplicable" data-i18n="b_legal">Legal Obligation (Art. 6.1.c RGPD)</option>
+              <option value="Art. 6.1.f RGPD — Interés legítimo" data-i18n="b_legit">Legitimate Interest (Art. 6.1.f RGPD)</option>
             </select>
           </div>
           <div>
-            <label for="fl-recipients">Recipients (Destinatarios)</label>
-            <input id="fl-recipients" type="text" placeholder="e.g. No data shared except legal obligation / hosting processors" />
+            <label for="fl-recipients" data-i18n="t3_rec">Recipients (Destinatarios)</label>
+            <input id="fl-recipients" type="text" data-i18n-ph="t3_rec_ph" placeholder="e.g. No data shared except legal obligation / hosting processors" />
           </div>
           <div>
-            <label for="fl-transfers">International Transfers (Cap. V)</label>
+            <label for="fl-transfers" data-i18n="t3_trans">International Transfers (Cap. V)</label>
             <input id="fl-transfers" type="text" placeholder="e.g. None / EU-US DPF + SCC" />
           </div>
           <div>
-            <label for="fl-rights">Rights Email / Channel</label>
+            <label for="fl-rights" data-i18n="t3_rights">Rights Email / Channel</label>
             <input id="fl-rights" type="text" placeholder="e.g. privacidad@acme.es" />
           </div>
           <div>
-            <label for="fl-retention">Retention Period (Conservaci&oacute;n)</label>
-            <input id="fl-retention" type="text" placeholder="e.g. 2 years / statutory tax periods" />
+            <label for="fl-retention" data-i18n="t3_ret">Retention Period (Conservación)</label>
+            <input id="fl-retention" type="text" data-i18n-ph="t3_ret_ph" placeholder="e.g. 2 years / statutory tax periods" />
           </div>
           <div>
-            <label for="fl-datacat">Data Categories (Art. 30)</label>
-            <input id="fl-datacat" type="text" placeholder="e.g. Identifying and contact data" />
+            <label for="fl-datacat" data-i18n="t3_cat">Data Categories (Art. 30)</label>
+            <input id="fl-datacat" type="text" data-i18n-ph="t3_cat_ph" placeholder="e.g. Identifying and contact data" />
           </div>
           <div>
-            <label for="fl-url">Full Privacy Policy URL (2nd Layer)</label>
+            <label for="fl-url" data-i18n="t3_url">Full Privacy Policy URL (2nd Layer)</label>
             <input id="fl-url" type="url" placeholder="https://acme.es/politica-de-privacidad/" />
           </div>
         </div>
         <div class="row">
-          <button class="btn" onclick="generateRopaClient()">Generate First-Layer &amp; ROPA</button>
-          <button id="btn-ropa-html" class="btn btn-secondary" style="display:none;" onclick="downloadRopaHtml()">Download First-Layer (.html)</button>
-          <button id="btn-ropa-md" class="btn btn-secondary" style="display:none;" onclick="downloadRopaMd()">Download ROPA (.md)</button>
-          <button id="btn-ropa-csv" class="btn btn-secondary" style="display:none;" onclick="downloadRopaCsv()">Download ROPA (.csv)</button>
+          <button class="btn" data-i18n="t3_btn_gen" onclick="generateRopaClient()">Generate First-Layer &amp; ROPA</button>
+          <button id="btn-ropa-html" class="btn btn-secondary" style="display:none;" data-i18n="dl_fl_html" onclick="downloadRopaHtml()">Download First-Layer (.html)</button>
+          <button id="btn-ropa-md" class="btn btn-secondary" style="display:none;" data-i18n="dl_ropa_md" onclick="downloadRopaMd()">Download ROPA (.md)</button>
+          <button id="btn-ropa-csv" class="btn btn-secondary" style="display:none;" data-i18n="dl_ropa_csv" onclick="downloadRopaCsv()">Download ROPA (.csv)</button>
         </div>
         <div id="fl-output" style="margin-top:1rem;display:none;">
-          <h3 style="font-size:0.95rem;">Copy-Paste First-Layer Notice (HTML)</h3>
+          <h3 style="font-size:0.95rem;" data-i18n="t3_out_html">Copy-Paste First-Layer Notice (HTML)</h3>
           <pre id="fl-html"></pre>
-          <h3 style="font-size:0.95rem;">Art. 30 ROPA Entry (Markdown)</h3>
+          <h3 style="font-size:0.95rem;" data-i18n="t3_out_ropa">Art. 30 ROPA Entry (Markdown)</h3>
           <pre id="fl-ropa"></pre>
         </div>
       </div>
@@ -391,17 +428,187 @@
 
   <footer>
     <div>
-      <strong>Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?</strong>
-      Contact <strong>Aram Zaldivar Rodriguez</strong> ·
+      <strong data-i18n="footer_cta">Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?</strong>
+      <span data-i18n="footer_contact">Contact</span> <strong>Aram Zaldivar Rodriguez</strong> ·
       <a href="mailto:aramzaldivar@gmail.com" style="color:var(--accent);">aramzaldivar@gmail.com</a> ·
       <a href="https://www.linkedin.com/in/aramzaldivarrodriguez" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">LinkedIn</a>
     </div>
-    <div style="margin-top:0.35rem;">
+    <div style="margin-top:0.35rem;" data-i18n="footer_legal">
       Legal Privacy Scanner · Apache License 2.0 · Strictly passive / client-side compliance tooling (not legal advice).
     </div>
   </footer>
 
   <script>
+    const I18N = {
+      en: {
+        title: "Legal Privacy Scanner & DPO Toolkit",
+        subtitle: "100% Client-Side Browser Edition · RGPD / LOPDGDD Policy Evaluator, DPIA Triage & First-Layer / ROPA Builder",
+        tab1: "1. Privacy Policy Evaluator",
+        tab2: "2. DPIA (EIPD) & LIA Triage",
+        tab3: "3. First-Layer & ROPA Builder",
+        t1_heading: "Evaluate a Privacy Policy (12-Point Art. 13 RGPD / LOPDGDD Rubric)",
+        t1_note: 'Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> from the <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repo</a>.',
+        t1_label_lbl: "Entity / Policy Label (Optional)",
+        t1_label_ph: "e.g. Example Legal S.L. — Privacy Policy",
+        t1_text_lbl: "Paste Privacy Policy Text",
+        t1_text_ph: "Paste your Spanish or English privacy policy text here...",
+        t1_btn_eval: "Evaluate Policy",
+        t1_btn_sample: "Load Sample Policy (With Red Flags)",
+        t1_index_lbl: "RGPD / LOPDGDD Maturity Index",
+        t1_rubric_title: "12-Point Art. 13 RGPD / LOPDGDD Rubric",
+        dl_md: "Download Markdown Report (.md)",
+        dl_json: "Download JSON (.json)",
+        dl_rec_md: "Download Record (.md)",
+        dl_fl_html: "Download First-Layer (.html)",
+        dl_ropa_md: "Download ROPA (.md)",
+        dl_ropa_csv: "Download ROPA (.csv)",
+        th_crit: "Criterion", th_score: "Score", th_status: "Status", th_action: "Recommended Action",
+        t2_heading: "AEPD / Art. 35 RGPD DPIA (EIPD) & Art. 6.1.f LIA Triage Wizard",
+        t2_desc: "Select all risk criteria that apply. Under AEPD Art. 35.4 / EDPB WP248, meeting <strong>2 or more</strong> triggers requires a formal DPIA.",
+        t2_act_lbl: "Processing Activity Name",
+        t2_act_ph: "e.g. Customer Portal & Automated Triage",
+        t2_ctrl_lbl: "Data Controller (Responsable)",
+        dpia_1: "Evaluation, scoring, or profiling (Art. 35.3.a)",
+        dpia_2: "Automated decisions with legal/significant effect (Art. 22)",
+        dpia_3: "Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)",
+        dpia_4: "Special categories (Art. 9) or criminal data (Art. 10)",
+        dpia_5: "Large-scale data processing",
+        dpia_6: "Matching or combining datasets across sources",
+        dpia_7: "Vulnerable subjects (minors <14, patients, employees)",
+        dpia_8: "Innovative technology, AI, or biometrics",
+        dpia_9: "Non-adequate transfers (Cap. V) or denial of rights/service",
+        t2_lia_toggle: "Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderación)",
+        lia_1: "Clear, real & lawful legitimate interest",
+        lia_2: "Strictly necessary (no less intrusive way)",
+        lia_3: "Subject would reasonably expect this processing",
+        lia_4: "Low impact or strong safeguards applied",
+        lia_5: "Easy Art. 21 right-to-object / opt-out available",
+        t2_lia_note_lbl: "LIA Justification Note (Optional)",
+        t2_lia_note_ph: "e.g. B2B existing client communications with 1-click unsubscribe",
+        t2_btn_run: "Run DPIA & LIA Triage",
+        t3_heading: 'Art. 13 "First-Layer" (Primera Capa) & Art. 30 ROPA Generator',
+        t3_ctrl: "Data Controller (Responsable)",
+        t3_dpo: "DPO Contact (Optional)",
+        t3_purpose: "Purpose (Finalidad)",
+        t3_purpose_ph: "e.g. Responding to contact requests and quotes",
+        t3_basis: "Legal Basis (Base jurídica)",
+        b_consent: "Consent (Art. 6.1.a RGPD)",
+        b_contract: "Contract / Pre-contractual (Art. 6.1.b RGPD)",
+        b_legal: "Legal Obligation (Art. 6.1.c RGPD)",
+        b_legit: "Legitimate Interest (Art. 6.1.f RGPD)",
+        t3_rec: "Recipients (Destinatarios)",
+        t3_rec_ph: "e.g. No data shared except legal obligation / hosting processors",
+        t3_trans: "International Transfers (Cap. V)",
+        t3_rights: "Rights Email / Channel",
+        t3_ret: "Retention Period (Conservación)",
+        t3_ret_ph: "e.g. 2 years / statutory tax periods",
+        t3_cat: "Data Categories (Art. 30)",
+        t3_cat_ph: "e.g. Identifying and contact data",
+        t3_url: "Full Privacy Policy URL (2nd Layer)",
+        t3_btn_gen: "Generate First-Layer & ROPA",
+        t3_out_html: "Copy-Paste First-Layer Notice (HTML)",
+        t3_out_ropa: "Art. 30 ROPA Entry (Markdown)",
+        footer_cta: "Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?",
+        footer_contact: "Contact",
+        footer_legal: "Legal Privacy Scanner · Apache License 2.0 · Strictly passive / client-side compliance tooling (not legal advice)."
+      },
+      es: {
+        title: "Legal Privacy Scanner & Kit para DPD/DPO",
+        subtitle: "Edición 100% en Navegador · Evaluador RGPD / LOPDGDD, Triaje EIPD (DPIA) y Generador de Primera Capa / RAT",
+        tab1: "1. Evaluador de Política",
+        tab2: "2. Triaje EIPD (DPIA) y LIA",
+        tab3: "3. Primera Capa y RAT (Art. 30)",
+        t1_heading: "Evaluar una Política de Privacidad (Rúbrica de 12 puntos Art. 13 RGPD / LOPDGDD)",
+        t1_note: 'Se ejecuta <strong>100% en tu navegador</strong> (ningún dato sale de tu dispositivo). ¿Necesitas auditoría en vivo de URL, DNS/TLS, RDAP y proveedores ocultos? Ejecuta <code>python3 -m legal_scanner ui</code> desde el <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">repositorio en GitHub</a>.',
+        t1_label_lbl: "Nombre de la entidad / política (Opcional)",
+        t1_label_ph: "ej. Despacho Ejemplo S.L. — Política de Privacidad",
+        t1_text_lbl: "Pega el texto de la Política de Privacidad",
+        t1_text_ph: "Pega aquí el texto de la política de privacidad en español o inglés...",
+        t1_btn_eval: "Evaluar Política",
+        t1_btn_sample: "Cargar Política de Ejemplo (Con Red Flags)",
+        t1_index_lbl: "Índice de Madurez RGPD / LOPDGDD",
+        t1_rubric_title: "Rúbrica de 12 Criterios (Art. 13 RGPD / LOPDGDD)",
+        dl_md: "Descargar Informe Markdown (.md)",
+        dl_json: "Descargar JSON (.json)",
+        dl_rec_md: "Descargar Registro (.md)",
+        dl_fl_html: "Descargar Primera Capa (.html)",
+        dl_ropa_md: "Descargar RAT (.md)",
+        dl_ropa_csv: "Descargar RAT (.csv)",
+        th_crit: "Criterio", th_score: "Puntuación", th_status: "Estado", th_action: "Acción Recomendada",
+        t2_heading: "Asistente de Triaje EIPD (Art. 35 RGPD / AEPD 35.4) e Interés Legítimo (LIA)",
+        t2_desc: "Marca todos los criterios de riesgo aplicables. Según la lista del Art. 35.4 de la AEPD / CEPD WP248, cumplir <strong>2 o más</strong> criterios exige una EIPD formal.",
+        t2_act_lbl: "Nombre de la Actividad de Tratamiento",
+        t2_act_ph: "ej. Portal de Clientes y Triaje Automatizado",
+        t2_ctrl_lbl: "Responsable del Tratamiento",
+        dpia_1: "Evaluación, puntuación o elaboración de perfiles (Art. 35.3.a)",
+        dpia_2: "Decisiones automatizadas con efectos jurídicos/significativos (Art. 22)",
+        dpia_3: "Observación sistemática / videovigilancia / control laboral (Art. 35.3.c)",
+        dpia_4: "Categorías especiales (Art. 9) o datos penales (Art. 10)",
+        dpia_5: "Tratamiento de datos a gran escala",
+        dpia_6: "Combinación o cruce de conjuntos de datos de distintas fuentes",
+        dpia_7: "Sujetos vulnerables (menores <14, pacientes, empleados)",
+        dpia_8: "Tecnología innovadora, IA o sistemas biométricos",
+        dpia_9: "Transferencias sin adecuación (Cap. V) o exclusión de derechos/servicios",
+        t2_lia_toggle: "Incluir Juicio de Ponderación de Interés Legítimo (LIA — Art. 6.1.f)",
+        lia_1: "Interés legítimo claro, real y lícito",
+        lia_2: "Estrictamente necesario (sin vía menos intrusiva)",
+        lia_3: "Expectativa razonable del interesado",
+        lia_4: "Bajo impacto o garantías técnicas aplicadas",
+        lia_5: "Derecho de oposición (Art. 21) fácil e incondicional",
+        t2_lia_note_lbl: "Nota justificativa de la ponderación (Opcional)",
+        t2_lia_note_ph: "ej. Comunicaciones B2B a clientes existentes con baja en 1 clic",
+        t2_btn_run: "Ejecutar Triaje EIPD y LIA",
+        t3_heading: "Generador de Primera Capa (Art. 13) y Registro de Actividades (RAT Art. 30)",
+        t3_ctrl: "Responsable del Tratamiento",
+        t3_dpo: "Contacto DPD / DPO (Opcional)",
+        t3_purpose: "Finalidad del Tratamiento",
+        t3_purpose_ph: "ej. Gestión de consultas comerciales y presupuestos",
+        t3_basis: "Base Jurídica",
+        b_consent: "Consentimiento (Art. 6.1.a RGPD)",
+        b_contract: "Ejecución de contrato / precontrato (Art. 6.1.b RGPD)",
+        b_legal: "Obligación legal (Art. 6.1.c RGPD)",
+        b_legit: "Interés legítimo (Art. 6.1.f RGPD)",
+        t3_rec: "Destinatarios",
+        t3_rec_ph: "ej. No se cederán datos salvo obligación legal / encargados",
+        t3_trans: "Transferencias Internacionales (Cap. V)",
+        t3_rights: "Email / Canal de Derechos",
+        t3_ret: "Plazo de Conservación",
+        t3_ret_ph: "ej. 2 años / plazos legales fiscales",
+        t3_cat: "Categorías de Datos (Art. 30)",
+        t3_cat_ph: "ej. Datos identificativos y de contacto",
+        t3_url: "URL Política de Privacidad (2.ª Capa)",
+        t3_btn_gen: "Generar Primera Capa y RAT",
+        t3_out_html: "Aviso de Primera Capa para Copiar y Pegar (HTML)",
+        t3_out_ropa: "Ficha de Registro de Actividades RAT (Markdown)",
+        footer_cta: "¿Necesitas un DPD/DPO, revisión formal de EIPD o adecuación RGPD/LOPDGDD?",
+        footer_contact: "Contacta con",
+        footer_legal: "Legal Privacy Scanner · Licencia Apache 2.0 · Herramienta técnica pasiva/local (no constituye asesoramiento jurídico)."
+      }
+    };
+
+    let currentLang = "en";
+    function setLang(lang) {
+      currentLang = lang === "es" ? "es" : "en";
+      localStorage.setItem("lps_lang", currentLang);
+      document.documentElement.lang = currentLang;
+      document.getElementById("lang-en").classList.toggle("active", currentLang === "en");
+      document.getElementById("lang-es").classList.toggle("active", currentLang === "es");
+      const dict = I18N[currentLang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        const k = el.getAttribute("data-i18n-html");
+        if (dict[k]) el.innerHTML = dict[k];
+      });
+      document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+        const k = el.getAttribute("data-i18n-ph");
+        if (dict[k]) el.setAttribute("placeholder", dict[k]);
+      });
+    }
+    setLang(localStorage.getItem("lps_lang") || "en");
+
     function switchTab(id, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
