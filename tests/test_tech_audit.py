@@ -1,0 +1,101 @@
+"""Unit tests for multi-page nested legal link crawling in tech_audit.py."""
+
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from legal_scanner.rubric import evaluate_policy_text
+from legal_scanner.tech_audit import fetch_and_inspect
+
+
+PAGES = {
+    "/": """
+    <html><body>
+      <h1>Welcome</h1>
+      <footer>
+        <a href="/aviso-legal">Aviso Legal</a>
+        <a href="/privacidad">Política de Privacidad</a>
+        <a href="/politica-de-cookies">Política de Cookies</a>
+        <a href="https://external-other.example.com/privacy">External</a>
+      </footer>
+    </body></html>
+    """,
+    "/aviso-legal": """
+    <html><body>
+      <h2>Aviso Legal</h2>
+      <p>Titular: Operadora Ejemplo S.A., NIF A12345678, Calle Mayor 10, 28001 Madrid, contacto@ejemplo.es.</p>
+    </body></html>
+    """,
+    "/privacidad": """
+    <html><body>
+      <h2>Política de Privacidad</h2>
+      <p>Delegado de Protección de Datos (DPO): dpo@ejemplo.es.</p>
+      <p>Finalidades: 1) Atención de consultas; 2) Prestación de servicios y facturación; 3) Comunicaciones comerciales.</p>
+      <p>Base jurídica: art. 6.1.a consentimiento, art. 6.1.b ejecución de contrato, art. 6.1.c obligación legal y art. 6.1.f interés legítimo.</p>
+      <p>Categorías de datos: identificativos, económicos y categorías especiales del art. 9.</p>
+      <p>Destinatarios y encargados del tratamiento conforme al art. 28 RGPD. Transferencias internacionales mediante SCC y Data Privacy Framework (DPF).</p>
+      <p>Plazo de conservación: 5 años. Derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad ante la AEPD.</p>
+      <p>Medidas técnicas y organizativas de seguridad del art. 32 RGPD y cifrado TLS. Normativa: RGPD (UE) 2016/679 y LOPDGDD 3/2018.</p>
+    </body></html>
+    """,
+    "/politica-de-cookies": """
+    <html><body>
+      <script src="https://www.googletagmanager.com/gtag/js?id=G-TEST"></script>
+      <p>Uso de cookies analíticas.</p>
+    </body></html>
+    """,
+}
+
+
+class _MockSiteHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        return
+
+    def do_GET(self):
+        html = PAGES.get(self.path)
+        if html is None:
+            self.send_response(404)
+            self.end_headers()
+            return
+        raw = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+
+class TestTechAuditNestedCrawl(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), _MockSiteHandler)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_crawls_nested_same_site_legal_pages(self) -> None:
+        base = f"http://127.0.0.1:{self.port}/"
+        res_crawl = fetch_and_inspect(base, follow_legal_links=True, max_pages=5)
+        self.assertEqual(len(res_crawl.pages_crawled), 4)
+        self.assertTrue(all("127.0.0.1" in u for u in res_crawl.pages_crawled))
+        self.assertIn("Google Analytics / GA4", res_crawl.trackers_detected)
+        rubric_crawl = evaluate_policy_text(res_crawl.extracted_text)
+        by_code = {c.code: c for c in rubric_crawl.criteria}
+        self.assertEqual(by_code["c1"].score, 2)  # from /aviso-legal
+        self.assertEqual(by_code["c2"].score, 2)  # from /privacidad
+        self.assertGreaterEqual(rubric_crawl.index_100, 70.0)
+
+        # Without nested crawling, homepage alone produces false-positive low score
+        res_single = fetch_and_inspect(base, follow_legal_links=False)
+        self.assertEqual(len(res_single.pages_crawled), 1)
+        rubric_single = evaluate_policy_text(res_single.extracted_text)
+        self.assertLess(rubric_single.index_100, 20.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

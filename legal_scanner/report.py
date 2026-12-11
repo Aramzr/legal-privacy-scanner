@@ -94,6 +94,8 @@ def format_terminal_report(
             lines.append(f"Trackers in HTML: {', '.join(tech.trackers_detected) or 'None detected'}")
             lines.append(f"CMP Detected: {', '.join(tech.cmps_detected) or 'None detected'}")
             lines.append(f"Forms: {tech.form_count} | Checkboxes: {tech.checkbox_count}")
+            if tech.pages_crawled:
+                lines.append(f"Pages Crawled ({len(tech.pages_crawled)}): {', '.join(tech.pages_crawled)}")
         lines.append("-" * 78)
 
     if rubric is not None:
@@ -218,6 +220,7 @@ def format_markdown_report(
                 f"- **Trackers detectados en HTML:** {', '.join(tech.trackers_detected) or 'Ninguno detectado'}",
                 f"- **CMP (Gestor de consentimiento):** {', '.join(tech.cmps_detected) or 'No detectado'}",
                 f"- **Formularios / Checkboxes:** {tech.form_count} formularios / {tech.checkbox_count} casillas",
+                f"- **Páginas legales inspeccionadas ({len(tech.pages_crawled) or 1}):** {', '.join(tech.pages_crawled) or tech.final_url}",
                 "",
             ]
         )

@@ -786,6 +786,12 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
       const infraDiv = document.getElementById("res-infra");
       infraDiv.innerHTML = "";
+      if (data.tech && data.tech.pages_crawled && data.tech.pages_crawled.length > 1) {
+        const pEl = document.createElement("div");
+        pEl.className = "alert alert-pass";
+        pEl.textContent = "Nested legal pages inspected (" + data.tech.pages_crawled.length + "): " + data.tech.pages_crawled.join(", ");
+        infraDiv.appendChild(pEl);
+      }
       if (data.cross_check && data.cross_check.undisclosed_vendors && data.cross_check.undisclosed_vendors.length) {
         const el = document.createElement("div");
         el.className = "alert";
