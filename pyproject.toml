@@ -8,7 +8,7 @@ version = "0.3.0"
 description = "Zero-dependency RGPD/LOPDGDD privacy policy, HTTP/tracker, and passive infrastructure auditor"
 readme = "README.md"
 license = { text = "Apache-2.0" }
-authors = [{ name = "Aram Zaldivar Rodriguez" }]
+authors = [{ name = "Aram Zaldivar Rodriguez", email = "aramzaldivar@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = []
 keywords = ["gdpr", "rgpd", "lopdgdd", "privacy", "compliance", "security-headers", "dns", "audit"]
@@ -21,6 +21,11 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Security",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Aramzr/legal-privacy-scanner"
+Repository = "https://github.com/Aramzr/legal-privacy-scanner"
+Author = "https://www.linkedin.com/in/aramzaldivarrodriguez"
 
 [project.scripts]
 legal-scanner = "legal_scanner.cli:main"

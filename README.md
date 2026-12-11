@@ -114,9 +114,15 @@ legal-privacy-scanner/
 python3 -m unittest discover -s tests -v
 ```
 
-## Author & License
+## Author & Contact
 
-Created by **Aram Zaldivar Rodriguez**.  
+Created by **Aram Zaldivar Rodriguez** — Privacy Engineering & RGPD/LOPDGDD Compliance Specialist.  
+Need a DPO, formal EIPD/DPIA review, or compliance remediation?
+- **LinkedIn:** [linkedin.com/in/aramzaldivarrodriguez](https://www.linkedin.com/in/aramzaldivarrodriguez)
+- **Email:** [aramzaldivar@gmail.com](mailto:aramzaldivar@gmail.com)
+
+## License
+
 Licensed under the [Apache License 2.0](LICENSE) — any redistribution or derivative work must retain the copyright notice, license, and [NOTICE](NOTICE) attribution.
 
 ## Disclaimer

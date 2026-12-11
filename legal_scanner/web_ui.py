@@ -461,7 +461,15 @@ HTML_APP = r"""<!DOCTYPE html>
   </main>
 
   <footer>
-    Legal Privacy Scanner · Created by Aram Zaldivar Rodriguez · Apache License 2.0 · Strictly passive defensive compliance auditing.
+    <div>
+      <strong>Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?</strong>
+      Contact <strong>Aram Zaldivar Rodriguez</strong> ·
+      <a href="mailto:aramzaldivar@gmail.com" style="color:var(--accent);">aramzaldivar@gmail.com</a> ·
+      <a href="https://www.linkedin.com/in/aramzaldivarrodriguez" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">LinkedIn</a>
+    </div>
+    <div style="margin-top:0.35rem;">
+      Legal Privacy Scanner · Apache License 2.0 · Strictly passive defensive compliance auditing.
+    </div>
   </footer>
 
   <script>
