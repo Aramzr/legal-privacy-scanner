@@ -18,6 +18,12 @@ Zero-dependency Python 3.12 CLI & forensic compliance engine for evaluating **GD
    - Scores privacy policies across 12 Art. 13 RGPD / LOPDGDD criteria (`0–24` points, normalized to `0–100`) and detects critical red flags (repealed `LOPD 15/1999`, unreplaced `[placeholder]` templates, DNI photocopy demands, browsewrap acceptance).
    - **Infra-vs-Policy Cross-Check:** Compares vendors detected in DNS/HTML against vendors disclosed in the privacy policy, surfacing undisclosed processors, AEPD Art. 35.4 DPIA triggers, jurisdictional alerts, and an Art. 5.2 SHA-256 evidence hash.
 
+4. **Interactive Web UI & DPO Toolkit (`web_ui.py`)**
+   - Launch a local browser-based interface (`python3 -m legal_scanner ui`) with zero external dependencies, combining:
+     - **Privacy & Infra Scanner:** Visual 0–100 Maturity Index, 12-point RGPD/LOPDGDD rubric, red flags, undisclosed DNS vendors, and 1-click Markdown/JSON export.
+     - **DPIA (EIPD) Triage Wizard:** Guided AEPD Art. 35.4 / RGPD Art. 35 risk assessment generating an exportable triage record.
+     - **First-Layer (*Primera Capa*) & ROPA Builder:** Generates copy-paste Art. 13 HTML/text notices and Art. 30 ROPA Markdown entries.
+
 ---
 
 ## Installation
@@ -38,7 +44,17 @@ python3 -m legal_scanner --help
 
 ---
 
-## CLI Usage
+## Usage
+
+### Launch the Web UI (Recommended for DPOs & Non-Technical Users)
+
+```bash
+python3 -m legal_scanner ui --open
+```
+
+Then open `http://127.0.0.1:8080` in your browser.
+
+### CLI Usage
 
 ```bash
 # 1. Deep Forensic Audit (Passive DNS/TLS/RDAP/CT + 12-Point Rubric & Undisclosed-Vendor Cross-Check)
@@ -63,18 +79,21 @@ legal-privacy-scanner/
 ├── legal_scanner/
 │   ├── __init__.py
 │   ├── __main__.py
-│   ├── cli.py           # Subcommands: scan, file, deep-audit, benchmark
+│   ├── cli.py           # Subcommands: scan, file, deep-audit, benchmark, ui
 │   ├── tech_audit.py    # Live HTTP, security headers, cookies, trackers & CMP inspector
 │   ├── infra_audit.py   # Passive DNS, TLS, RDAP, Certificate Transparency & vendor fingerprinting
 │   ├── rubric.py        # 12-point RGPD/LOPDGDD rubric, red-flag detector & infra cross-check
-│   └── report.py        # Terminal and Markdown diagnostic report generator
+│   ├── report.py        # Terminal and Markdown diagnostic report generator
+│   └── web_ui.py        # Zero-dependency Web UI (Scanner + DPIA Triage + First-Layer Builder)
 ├── samples/
 │   └── sample_portal_privacidad.txt
 ├── tests/
 │   ├── test_rubric.py
-│   └── test_deep_audit.py
+│   ├── test_deep_audit.py
+│   └── test_web_ui.py
 ├── pyproject.toml
-└── LICENSE
+├── LICENSE
+└── NOTICE
 ```
 
 ---

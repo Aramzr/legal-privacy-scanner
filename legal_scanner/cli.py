@@ -13,6 +13,7 @@ from .infra_audit import run_infra_audit
 from .report import format_markdown_report, format_terminal_report
 from .rubric import cross_check_policy_vs_infra, evaluate_policy_text
 from .tech_audit import fetch_and_inspect
+from .web_ui import serve_ui
 
 
 def _normalize_name(name: str) -> str:
@@ -197,6 +198,11 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ui(args: argparse.Namespace) -> int:
+    serve_ui(host=args.host, port=args.port, open_browser=args.open)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="legal-scanner",
@@ -241,6 +247,12 @@ def main(argv: list[str] | None = None) -> int:
     p_bench.add_argument("capturas_dir", help="Directory containing *.txt policy captures")
     p_bench.add_argument("--truth", help="Path to ground-truth CSV (columns: entidad, indice)")
     p_bench.set_defaults(func=cmd_benchmark)
+
+    p_ui = sub.add_parser("ui", help="Launch the interactive Web UI (Scanner + DPIA Triage + First-Layer Builder)")
+    p_ui.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    p_ui.add_argument("--port", type=int, default=8080, help="Port to listen on (default: 8080)")
+    p_ui.add_argument("--open", action="store_true", help="Open the Web UI in your default browser")
+    p_ui.set_defaults(func=cmd_ui)
 
     args = parser.parse_args(argv)
     return args.func(args)

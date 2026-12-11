@@ -1,0 +1,717 @@
+"""Zero-dependency Web UI & JSON API for Legal Privacy Scanner + DPO Toolkit.
+
+Author: Aram Zaldivar Rodriguez
+License: Apache-2.0
+"""
+
+from __future__ import annotations
+
+import json
+import webbrowser
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Dict
+
+from .infra_audit import run_infra_audit
+from .report import format_markdown_report
+from .rubric import cross_check_policy_vs_infra, evaluate_policy_text
+from .tech_audit import fetch_and_inspect
+
+HTML_APP = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Legal Privacy Scanner &amp; DPO Toolkit</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --pass: #22c55e;
+      --warn: #f59e0b;
+      --fail: #ef4444;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 1.5rem;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 0.2rem 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    main {
+      max-width: 1100px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1rem;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.08rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    input[type="text"], input[type="url"], select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    textarea { min-height: 150px; resize: vertical; }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin-top: 0.85rem;
+    }
+    .checkbox-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn {
+      background: var(--accent-2);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent); color: #0b1120; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #293548; color: #fff; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .score-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface-2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .score-num {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .pill-pass { background: rgba(34, 197, 94, 0.18); color: var(--pass); }
+    .pill-part { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .pill-fail { background: rgba(239, 68, 68, 0.18); color: var(--fail); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 0.6rem;
+      font-size: 0.9rem;
+      border-left: 4px solid var(--warn);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .alert-fail {
+      border-left-color: var(--fail);
+      background: rgba(239, 68, 68, 0.1);
+    }
+    .alert-pass {
+      border-left-color: var(--pass);
+      background: rgba(34, 197, 94, 0.1);
+    }
+    pre {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 1.5rem 1rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Legal Privacy Scanner &amp; DPO Toolkit</h1>
+        <p>RGPD / LOPDGDD Privacy Evaluator, Passive Infra Auditor, DPIA Triage &amp; First-Layer Builder</p>
+      </div>
+      <span class="badge">v0.3.0 · Apache-2.0 · Aram Zaldivar Rodriguez</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('scanner', this)">1. Privacy &amp; Infra Scanner</button>
+      <button class="tab-btn" onclick="switchTab('dpia', this)">2. DPIA (EIPD) Triage Wizard</button>
+      <button class="tab-btn" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
+    </div>
+
+    <!-- TAB 1: SCANNER -->
+    <section id="tab-scanner" class="panel active">
+      <div class="card">
+        <h2>Evaluate a Website URL or Privacy Policy Text</h2>
+        <div class="grid-2">
+          <div>
+            <label for="scan-url">Live Website or Privacy Policy URL</label>
+            <input id="scan-url" type="url" placeholder="https://example.com/politica-de-privacidad/" />
+            <div class="row">
+              <label class="checkbox-inline">
+                <input id="scan-infra" type="checkbox" checked />
+                Include Passive DNS / TLS / Vendor Cross-Check
+              </label>
+            </div>
+            <div class="row">
+              <button id="btn-scan-url" class="btn" onclick="runUrlScan()">Scan Live URL</button>
+            </div>
+          </div>
+          <div>
+            <label for="scan-text">Or Paste Privacy Policy Text (Offline Mode)</label>
+            <textarea id="scan-text" placeholder="Paste privacy policy text here (useful if a site has an anti-bot challenge)..."></textarea>
+            <div class="row">
+              <input id="scan-domain" type="text" placeholder="Optional domain for DNS cross-check (e.g. example.com)" style="flex: 1;" />
+              <button id="btn-scan-text" class="btn" onclick="runTextScan()">Evaluate Text</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="scan-output" style="display:none;">
+        <div class="card">
+          <div class="score-hero">
+            <div>
+              <div style="color:var(--muted);font-size:0.85rem;">RGPD / LOPDGDD Maturity Index</div>
+              <div id="res-band" style="font-weight:700;font-size:1.1rem;margin-top:0.2rem;"></div>
+            </div>
+            <div style="text-align:right;">
+              <div id="res-score" class="score-num"></div>
+              <div id="res-points" style="color:var(--muted);font-size:0.85rem;"></div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:0;margin-bottom:1rem;">
+            <button class="btn btn-secondary" onclick="downloadMarkdown()">Download Markdown Report (.md)</button>
+            <button class="btn btn-secondary" onclick="downloadJson()">Download JSON Evidence (.json)</button>
+          </div>
+          <div id="res-redflags"></div>
+          <div id="res-infra"></div>
+          <h3 style="margin-top:1.25rem;font-size:1rem;">12-Point Art. 13 RGPD / LOPDGDD Rubric</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Criterion</th><th>Score</th><th>Status</th><th>Recommended Action</th></tr>
+              </thead>
+              <tbody id="res-criteria"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DPIA WIZARD -->
+    <section id="tab-dpia" class="panel">
+      <div class="card">
+        <h2>AEPD / Art. 35 RGPD DPIA (EIPD) Triage Wizard</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-top:0;">
+          Check all conditions that apply to your processing activity. Under AEPD Art. 35.4 criteria, meeting <strong>2 or more</strong> triggers usually requires a formal DPIA.
+        </p>
+        <label for="dpia-name">Processing Activity Name</label>
+        <input id="dpia-name" type="text" placeholder="e.g. Customer Portal &amp; AI Support Triage" style="margin-bottom:0.9rem;" />
+        <div class="grid-2" id="dpia-checks">
+          <label class="checkbox-inline"><input type="checkbox" value="Systematic evaluation, profiling, or automated scoring (Art. 35.3.a)" /> Profiling / automated scoring</label>
+          <label class="checkbox-inline"><input type="checkbox" value="Special categories of data (Art. 9) or criminal data (Art. 10) at scale" /> Health, biometric, or Art. 9 sensitive data</label>
+          <label class="checkbox-inline"><input type="checkbox" value="Systematic monitoring of publicly accessible areas or employees" /> Systematic monitoring / CCTV / employee tracking</label>
+          <label class="checkbox-inline"><input type="checkbox" value="Vulnerable data subjects (minors, patients, elderly, employees)" /> Vulnerable subjects (minors, patients, employees)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="Innovative technology or AI/LLM processing with personal data" /> New technology / AI / LLM processing</label>
+          <label class="checkbox-inline"><input type="checkbox" value="Large-scale processing or combining/matching datasets across sources" /> Large-scale data or dataset combination</label>
+          <label class="checkbox-inline"><input type="checkbox" value="International transfers outside EEA without adequacy decision" /> Non-adequate international data transfers</label>
+          <label class="checkbox-inline"><input type="checkbox" value="Data processing that prevents subjects from exercising a right or service" /> Exclusion / denial of service or rights</label>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="evaluateDpia()">Run DPIA Triage</button>
+        </div>
+        <div id="dpia-result" style="margin-top:1rem;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FIRST LAYER & ROPA -->
+    <section id="tab-firstlayer" class="panel">
+      <div class="card">
+        <h2>Art. 13 "First-Layer" (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
+        <div class="grid-2">
+          <div>
+            <label for="fl-controller">Data Controller (Responsable)</label>
+            <input id="fl-controller" type="text" placeholder="e.g. Acme Legal S.L. (NIF B12345678)" />
+          </div>
+          <div>
+            <label for="fl-purpose">Purpose (Finalidad)</label>
+            <input id="fl-purpose" type="text" placeholder="e.g. Responding to contact requests and quotes" />
+          </div>
+          <div>
+            <label for="fl-basis">Legal Basis (Base jurídica)</label>
+            <select id="fl-basis">
+              <option value="Art. 6.1.a RGPD — Consentimiento del interesado">Consent (Art. 6.1.a RGPD)</option>
+              <option value="Art. 6.1.b RGPD — Ejecución de un contrato o medidas precontractuales">Contract / Pre-contractual (Art. 6.1.b RGPD)</option>
+              <option value="Art. 6.1.c RGPD — Obligación legal aplicable">Legal Obligation (Art. 6.1.c RGPD)</option>
+              <option value="Art. 6.1.f RGPD — Interés legítimo">Legitimate Interest (Art. 6.1.f RGPD)</option>
+            </select>
+          </div>
+          <div>
+            <label for="fl-recipients">Recipients (Destinatarios)</label>
+            <input id="fl-recipients" type="text" placeholder="e.g. No data shared except legal obligation / hosting processors" />
+          </div>
+          <div>
+            <label for="fl-rights">Rights Email &amp; Retention</label>
+            <input id="fl-rights" type="text" placeholder="e.g. privacidad@acme.es · 2 years" />
+          </div>
+          <div>
+            <label for="fl-url">Full Privacy Policy URL</label>
+            <input id="fl-url" type="url" placeholder="https://acme.es/politica-de-privacidad/" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="generateFirstLayer()">Generate First-Layer &amp; ROPA</button>
+        </div>
+        <div id="fl-output" style="margin-top:1rem;display:none;">
+          <h3 style="font-size:0.95rem;">Copy-Paste First-Layer Notice (HTML + Text)</h3>
+          <pre id="fl-html"></pre>
+          <h3 style="font-size:0.95rem;">Art. 30 ROPA Entry (Markdown)</h3>
+          <pre id="fl-ropa"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Legal Privacy Scanner · Created by Aram Zaldivar Rodriguez · Apache License 2.0 · Strictly passive defensive compliance auditing.
+  </footer>
+
+  <script>
+    let lastPayload = null;
+    let lastMarkdown = "";
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    async function runUrlScan() {
+      const url = document.getElementById("scan-url").value.trim();
+      if (!url) return alert("Please enter a URL.");
+      const withInfra = document.getElementById("scan-infra").checked;
+      const btn = document.getElementById("btn-scan-url");
+      btn.disabled = true;
+      btn.textContent = "Scanning...";
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, with_infra: withInfra })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Scan failed");
+        renderScanResult(data);
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Scan Live URL";
+      }
+    }
+
+    async function runTextScan() {
+      const text = document.getElementById("scan-text").value.trim();
+      if (!text) return alert("Please paste privacy policy text.");
+      const domain = document.getElementById("scan-domain").value.trim();
+      const btn = document.getElementById("btn-scan-text");
+      btn.disabled = true;
+      btn.textContent = "Evaluating...";
+      try {
+        const res = await fetch("/api/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, domain: domain || null })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Evaluation failed");
+        renderScanResult(data);
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Evaluate Text";
+      }
+    }
+
+    function renderScanResult(data) {
+      lastPayload = data;
+      lastMarkdown = data.markdown || "";
+      const out = document.getElementById("scan-output");
+      out.style.display = "block";
+
+      const rubric = data.rubric;
+      if (rubric) {
+        document.getElementById("res-score").textContent = rubric.index_100 + "/100";
+        document.getElementById("res-points").textContent = rubric.total_score + "/24 points";
+        document.getElementById("res-band").textContent = rubric.maturity_band;
+      } else {
+        document.getElementById("res-score").textContent = "N/A";
+        document.getElementById("res-points").textContent = "Infra-only / WAF blocked";
+        document.getElementById("res-band").textContent = data.tech && data.tech.error ? data.tech.error : "Policy unavailable";
+      }
+
+      const rfDiv = document.getElementById("res-redflags");
+      rfDiv.innerHTML = "";
+      if (rubric && rubric.red_flags && rubric.red_flags.length) {
+        rubric.red_flags.forEach(rf => {
+          const el = document.createElement("div");
+          el.className = "alert alert-fail";
+          el.textContent = "Red Flag: " + rf;
+          rfDiv.appendChild(el);
+        });
+      }
+
+      const infraDiv = document.getElementById("res-infra");
+      infraDiv.innerHTML = "";
+      if (data.cross_check && data.cross_check.undisclosed_vendors && data.cross_check.undisclosed_vendors.length) {
+        const el = document.createElement("div");
+        el.className = "alert";
+        el.textContent = "Undisclosed DNS/Edge Vendors (" + data.cross_check.undisclosed_vendors.length + "): " +
+          data.cross_check.undisclosed_vendors.map(v => v.name).join(", ");
+        infraDiv.appendChild(el);
+      }
+
+      const tbody = document.getElementById("res-criteria");
+      tbody.innerHTML = "";
+      if (rubric && rubric.criteria) {
+        rubric.criteria.forEach(c => {
+          const tr = document.createElement("tr");
+          const pillCls = c.score === 2 ? "pill-pass" : (c.score === 1 ? "pill-part" : "pill-fail");
+          tr.innerHTML =
+            "<td><strong>" + c.code.toUpperCase() + "</strong> · " + escapeHtml(c.name) + "</td>" +
+            "<td>" + c.score + "/2</td>" +
+            "<td><span class='pill " + pillCls + "'>" + escapeHtml(c.status) + "</span></td>" +
+            "<td>" + escapeHtml(c.recommendation) + "</td>";
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function downloadMarkdown() {
+      if (!lastMarkdown) return;
+      triggerDownload("privacy_diagnostic.md", lastMarkdown, "text/markdown");
+    }
+
+    function downloadJson() {
+      if (!lastPayload) return;
+      triggerDownload("privacy_diagnostic.json", JSON.stringify(lastPayload, null, 2), "application/json");
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function evaluateDpia() {
+      const name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
+      const checked = Array.from(document.querySelectorAll("#dpia-checks input:checked")).map(i => i.value);
+      const count = checked.length;
+      let verdict, cls;
+      if (count >= 2) {
+        verdict = "DPIA MANDATORY (Art. 35 RGPD / AEPD Art. 35.4): " + count + " high-risk triggers met.";
+        cls = "alert alert-fail";
+      } else if (count === 1) {
+        verdict = "DPIA RECOMMENDED / BORDERLINE: 1 risk trigger met. Document necessity & proportionality.";
+        cls = "alert";
+      } else {
+        verdict = "DPIA LIKELY NOT REQUIRED: 0 high-risk triggers selected. Keep ROPA entry updated.";
+        cls = "alert alert-pass";
+      }
+      const md = "# DPIA Triage Record: " + name + "\n\n**Verdict:** " + verdict + "\n\n**Triggers (" + count + "):**\n" +
+        (checked.length ? checked.map(c => "- " + c).join("\n") : "- None");
+      const out = document.getElementById("dpia-result");
+      out.innerHTML = "<div class='" + cls + "'>" + escapeHtml(verdict) + "</div><pre>" + escapeHtml(md) + "</pre>";
+    }
+
+    function generateFirstLayer() {
+      const ctrl = document.getElementById("fl-controller").value.trim() || "[Controller Name]";
+      const purp = document.getElementById("fl-purpose").value.trim() || "[Purpose]";
+      const basis = document.getElementById("fl-basis").value;
+      const rec = document.getElementById("fl-recipients").value.trim() || "No se cederán datos a terceros, salvo obligación legal.";
+      const rights = document.getElementById("fl-rights").value.trim() || "[email@domain.com]";
+      const url = document.getElementById("fl-url").value.trim() || "https://example.com/privacidad";
+
+      const htmlBlock =
+        "<p><strong>Información básica sobre protección de datos:</strong><br>\n" +
+        "<strong>Responsable:</strong> " + escapeHtml(ctrl) + "<br>\n" +
+        "<strong>Finalidad:</strong> " + escapeHtml(purp) + "<br>\n" +
+        "<strong>Legitimación:</strong> " + escapeHtml(basis) + "<br>\n" +
+        "<strong>Destinatarios:</strong> " + escapeHtml(rec) + "<br>\n" +
+        "<strong>Derechos y conservación:</strong> Acceder, rectificar y suprimir los datos (" + escapeHtml(rights) + ").<br>\n" +
+        "<strong>Información adicional:</strong> Consulte la <a href=\"" + escapeHtml(url) + "\">Política de Privacidad</a>.</p>";
+
+      const ropaBlock =
+        "## Registro de Actividades de Tratamiento (Art. 30 RGPD)\n" +
+        "- **Responsable:** " + ctrl + "\n" +
+        "- **Actividad / Finalidad:** " + purp + "\n" +
+        "- **Base Jurídica:** " + basis + "\n" +
+        "- **Destinatarios:** " + rec + "\n" +
+        "- **Contacto Derechos / Plazo:** " + rights + "\n" +
+        "- **Política:** " + url;
+
+      document.getElementById("fl-output").style.display = "block";
+      document.getElementById("fl-html").textContent = htmlBlock;
+      document.getElementById("fl-ropa").textContent = ropaBlock;
+    }
+  </script>
+</body>
+</html>
+"""
+
+
+class ScannerRequestHandler(BaseHTTPRequestHandler):
+    """HTTP handler serving the Web UI and JSON audit APIs."""
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return  # Keep terminal output clean
+
+    def _send_json(self, status: int, payload: Dict[str, Any]) -> None:
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_json_body(self) -> Dict[str, Any]:
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0 or length > 2_000_000:
+            raise ValueError("Request body empty or too large")
+        raw = self.rfile.read(length)
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("JSON body must be an object")
+        return data
+
+    def do_GET(self) -> None:
+        if self.path in ("/", "/index.html"):
+            raw = HTML_APP.encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        if self.path == "/health":
+            self._send_json(HTTPStatus.OK, {"status": "ok"})
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def do_POST(self) -> None:
+        try:
+            body = self._read_json_body()
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+            return
+
+        if self.path == "/api/evaluate":
+            text = str(body.get("text") or "").strip()
+            if not text:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Field 'text' is required"})
+                return
+            domain = body.get("domain")
+            rubric = evaluate_policy_text(text)
+            infra = run_infra_audit(str(domain), timeout=6) if domain else None
+            xc = cross_check_policy_vs_infra(text, infra=infra) if infra else None
+            md = format_markdown_report(str(domain or "Offline Policy"), rubric=rubric, infra=infra, cross_check=xc)
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "rubric": rubric.to_dict(),
+                    "infra": infra.to_dict() if infra else None,
+                    "cross_check": xc.to_dict() if xc else None,
+                    "markdown": md,
+                },
+            )
+            return
+
+        if self.path == "/api/scan":
+            url = str(body.get("url") or "").strip()
+            if not url:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Field 'url' is required"})
+                return
+            with_infra = bool(body.get("with_infra", True))
+            tech = fetch_and_inspect(url, timeout=10)
+            infra = run_infra_audit(url, timeout=6) if with_infra else None
+            rubric = evaluate_policy_text(tech.extracted_text) if not tech.error and tech.extracted_text else None
+            xc = (
+                cross_check_policy_vs_infra(tech.extracted_text, infra=infra, tech=tech)
+                if rubric is not None and infra is not None
+                else None
+            )
+            md = format_markdown_report(url, rubric=rubric, tech=tech, infra=infra, cross_check=xc)
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "tech": tech.to_dict(),
+                    "infra": infra.to_dict() if infra else None,
+                    "rubric": rubric.to_dict() if rubric else None,
+                    "cross_check": xc.to_dict() if xc else None,
+                    "markdown": md,
+                },
+            )
+            return
+
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown API endpoint"})
+
+
+def create_server(host: str = "127.0.0.1", port: int = 8080) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer((host, port), ScannerRequestHandler)
+
+
+def serve_ui(host: str = "127.0.0.1", port: int = 8080, open_browser: bool = False) -> None:
+    server = create_server(host=host, port=port)
+    url = f"http://{host}:{server.server_address[1]}"
+    print(f"Legal Privacy Scanner Web UI running at {url} (Ctrl+C to stop)")
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down Web UI.")
+    finally:
+        server.server_close()

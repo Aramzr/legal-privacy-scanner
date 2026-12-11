@@ -1,0 +1,73 @@
+"""Unit tests for the zero-dependency Web UI and JSON API."""
+
+import json
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+from legal_scanner.web_ui import create_server
+
+
+class TestWebUI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = create_server(host="127.0.0.1", port=0)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def _url(self, path: str) -> str:
+        return f"http://127.0.0.1:{self.port}{path}"
+
+    def test_index_serves_html(self) -> None:
+        with urllib.request.urlopen(self._url("/")) as resp:
+            self.assertEqual(resp.status, 200)
+            html = resp.read().decode("utf-8")
+            self.assertIn("Legal Privacy Scanner", html)
+            self.assertIn("DPIA (EIPD) Triage Wizard", html)
+            self.assertIn("First-Layer &amp; ROPA Builder", html)
+
+    def test_health_endpoint(self) -> None:
+        with urllib.request.urlopen(self._url("/health")) as resp:
+            self.assertEqual(resp.status, 200)
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertEqual(data["status"], "ok")
+
+    def test_evaluate_endpoint_scores_policy(self) -> None:
+        payload = json.dumps({
+            "text": "Responsable: Ejemplo S.L., NIF B12345678, contacto@ejemplo.es. Derechos ante la AEPD. RGPD y LOPDGDD."
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            self._url("/api/evaluate"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as resp:
+            self.assertEqual(resp.status, 200)
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("rubric", data)
+            self.assertIn("markdown", data)
+            self.assertGreaterEqual(data["rubric"]["total_score"], 4)
+
+    def test_evaluate_empty_text_returns_400(self) -> None:
+        payload = json.dumps({"text": ""}).encode("utf-8")
+        req = urllib.request.Request(
+            self._url("/api/evaluate"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req)
+        self.assertEqual(ctx.exception.code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()
