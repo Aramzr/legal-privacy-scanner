@@ -402,6 +402,33 @@ HTML_APP = r"""<!DOCTYPE html>
           <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> Non-adequate transfers (Cap. V) or denial of rights/service</label>
         </div>
 
+        <div class="grid-2" style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--border);">
+          <div>
+            <label for="dpia-likelihood">Risk Likelihood</label>
+            <select id="dpia-likelihood">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <div>
+            <label for="dpia-severity">Impact Severity</label>
+            <select id="dpia-severity">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <div>
+            <label for="dpia-controls">Safeguards / Controls Applied</label>
+            <select id="dpia-controls">
+              <option value="none">None</option>
+              <option value="partial" selected>Partial</option>
+              <option value="strong">Strong (Encryption + RBAC + Minimization)</option>
+            </select>
+          </div>
+        </div>
+
         <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border);">
           <label class="checkbox-inline" style="margin-bottom:0.6rem;">
             <input id="lia-enabled" type="checkbox" onchange="toggleLia()" />
@@ -817,6 +844,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
     async function evaluateDpia() {
       const activity_name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
       const controller = document.getElementById("dpia-controller").value.trim();
+      const likelihood = document.getElementById("dpia-likelihood").value;
+      const severity = document.getElementById("dpia-severity").value;
+      const controls_strength = document.getElementById("dpia-controls").value;
       const triggers = Array.from(document.querySelectorAll("#dpia-checks input:checked")).map(i => i.value);
       const liaEnabled = document.getElementById("lia-enabled").checked;
       const lia = liaEnabled ? {
@@ -835,7 +865,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         const res = await fetch("/api/dpia", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ activity_name, controller, triggers, lia })
+          body: JSON.stringify({ activity_name, controller, triggers, likelihood, severity, controls_strength, lia })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "DPIA evaluation failed");
@@ -843,6 +873,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         lastDpiaMarkdown = data.markdown || "";
         const r = data.report;
         const cls = r.verdict === "MANDATORY" ? "alert alert-fail" : (r.verdict === "RECOMMENDED" ? "alert" : "alert alert-pass");
+        const riskCls = r.residual_risk === "HIGH" ? "alert alert-fail" : (r.residual_risk === "MEDIUM" ? "alert" : "alert alert-pass");
+        const riskBanner = "<div class='" + riskCls + "'>Risk Matrix: Inherent <strong>" + escapeHtml(r.inherent_risk) +
+          "</strong> &rarr; Residual <strong>" + escapeHtml(r.residual_risk) + "</strong> (" + escapeHtml(r.art36_consultation_note) + ")</div>";
         let liaBanner = "";
         if (r.lia) {
           const liaCls = r.lia.verdict === "FAIL" ? "alert alert-fail" : (r.lia.verdict === "CONDITIONAL" ? "alert" : "alert alert-pass");
@@ -850,6 +883,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         }
         document.getElementById("dpia-result").innerHTML =
           "<div class='" + cls + "'>" + escapeHtml(r.verdict_summary) + "</div>" +
+          riskBanner +
           liaBanner +
           "<pre>" + escapeHtml(lastDpiaMarkdown) + "</pre>";
         document.getElementById("btn-dpia-md").style.display = "inline-block";
@@ -1049,6 +1083,9 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
                 triggered_codes=[str(t) for t in triggers],
                 controller=controller,
                 lia=lia_obj,
+                likelihood=str(body.get("likelihood") or "medium"),
+                severity=str(body.get("severity") or "medium"),
+                controls_strength=str(body.get("controls_strength") or "partial"),
             )
             self._send_json(
                 HTTPStatus.OK,

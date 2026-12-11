@@ -67,7 +67,33 @@ class TestDpiaTriage(unittest.TestCase):
         )
         md = format_dpia_markdown(report)
         self.assertIn("Legitimate Interest Assessment (LIA", md)
+        self.assertIn("Part 1 — Purpose Test", md)
+        self.assertIn("Part 2 — Necessity Test", md)
+        self.assertIn("Part 3 — Balancing Test", md)
         self.assertIn("**PASS**", md)
+
+    def test_risk_matrix_and_art36_trigger(self) -> None:
+        high_res = evaluate_dpia_triage(
+            activity_name="Biometric Access",
+            triggered_codes=["sensitive_data", "innovative_tech"],
+            likelihood="high",
+            severity="high",
+            controls_strength="none",
+        )
+        self.assertEqual(high_res.inherent_risk, "HIGH")
+        self.assertEqual(high_res.residual_risk, "HIGH")
+        self.assertIn("Prior Consultation REQUIRED", high_res.art36_consultation_note)
+
+        mitigated = evaluate_dpia_triage(
+            activity_name="Biometric Access",
+            triggered_codes=["sensitive_data", "innovative_tech"],
+            likelihood="high",
+            severity="high",
+            controls_strength="strong",
+        )
+        self.assertEqual(mitigated.inherent_risk, "HIGH")
+        self.assertEqual(mitigated.residual_risk, "MEDIUM")
+        self.assertIn("mitigated to MEDIUM", mitigated.art36_consultation_note)
 
 
 if __name__ == "__main__":

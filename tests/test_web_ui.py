@@ -74,6 +74,9 @@ class TestWebUI(unittest.TestCase):
             "activity_name": "Customer Scoring",
             "controller": "Ejemplo S.L.",
             "triggers": ["profiling", "large_scale"],
+            "likelihood": "high",
+            "severity": "high",
+            "controls_strength": "partial",
             "lia": {
                 "purpose_clear": True,
                 "strictly_necessary": True,
@@ -92,8 +95,10 @@ class TestWebUI(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             data = json.loads(resp.read().decode("utf-8"))
             self.assertEqual(data["report"]["verdict"], "MANDATORY")
+            self.assertEqual(data["report"]["inherent_risk"], "HIGH")
+            self.assertEqual(data["report"]["residual_risk"], "HIGH")
             self.assertEqual(data["report"]["lia"]["verdict"], "PASS")
-            self.assertIn("DPIA (EIPD) & LIA Triage Record", data["markdown"])
+            self.assertIn("Part 1 — Purpose Test", data["markdown"])
 
     def test_ropa_endpoint(self) -> None:
         payload = json.dumps({

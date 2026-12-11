@@ -329,6 +329,33 @@
           <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> <span data-i18n="dpia_9">Non-adequate transfers (Cap. V) or denial of rights/service</span></label>
         </div>
 
+        <div class="grid-2" style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--border);">
+          <div>
+            <label for="dpia-likelihood" data-i18n="t2_lik_lbl">Risk Likelihood</label>
+            <select id="dpia-likelihood">
+              <option value="low" data-i18n="opt_low">Low</option>
+              <option value="medium" selected data-i18n="opt_med">Medium</option>
+              <option value="high" data-i18n="opt_high">High</option>
+            </select>
+          </div>
+          <div>
+            <label for="dpia-severity" data-i18n="t2_sev_lbl">Impact Severity</label>
+            <select id="dpia-severity">
+              <option value="low" data-i18n="opt_low">Low</option>
+              <option value="medium" selected data-i18n="opt_med">Medium</option>
+              <option value="high" data-i18n="opt_high">High</option>
+            </select>
+          </div>
+          <div>
+            <label for="dpia-controls" data-i18n="t2_ctrl_str_lbl">Safeguards / Controls Applied</label>
+            <select id="dpia-controls">
+              <option value="none" data-i18n="ctrl_none">None</option>
+              <option value="partial" selected data-i18n="ctrl_part">Partial</option>
+              <option value="strong" data-i18n="ctrl_strong">Strong (Encryption + RBAC + Minimization)</option>
+            </select>
+          </div>
+        </div>
+
         <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border);">
           <label class="checkbox-inline" style="margin-bottom:0.6rem;">
             <input id="lia-enabled" type="checkbox" onchange="toggleLia()" />
@@ -642,6 +669,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         dpia_7: "Vulnerable subjects (minors <14, patients, employees)",
         dpia_8: "Innovative technology, AI, or biometrics",
         dpia_9: "Non-adequate transfers (Cap. V) or denial of rights/service",
+        t2_lik_lbl: "Risk Likelihood", t2_sev_lbl: "Impact Severity", t2_ctrl_str_lbl: "Safeguards / Controls Applied",
+        opt_low: "Low", opt_med: "Medium", opt_high: "High",
+        ctrl_none: "None", ctrl_part: "Partial", ctrl_strong: "Strong (Encryption + RBAC + Minimization)",
         t2_lia_toggle: "Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderación)",
         lia_1: "Clear, real & lawful legitimate interest",
         lia_2: "Strictly necessary (no less intrusive way)",
@@ -715,6 +745,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         dpia_7: "Sujetos vulnerables (menores <14, pacientes, empleados)",
         dpia_8: "Tecnología innovadora, IA o sistemas biométricos",
         dpia_9: "Transferencias sin adecuación (Cap. V) o exclusión de derechos/servicios",
+        t2_lik_lbl: "Probabilidad del Riesgo", t2_sev_lbl: "Gravedad del Impacto", t2_ctrl_str_lbl: "Salvaguardas / Controles Aplicados",
+        opt_low: "Baja", opt_med: "Media", opt_high: "Alta",
+        ctrl_none: "Ninguno", ctrl_part: "Parciales", ctrl_strong: "Fuertes (Cifrado + RBAC + Minimización)",
         t2_lia_toggle: "Incluir Juicio de Ponderación de Interés Legítimo (LIA — Art. 6.1.f)",
         lia_1: "Interés legítimo claro, real y lícito",
         lia_2: "Estrictamente necesario (sin vía menos intrusiva)",
@@ -956,6 +989,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
     async function evaluateDpiaClient() {
       const name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
       const ctrl = document.getElementById("dpia-controller").value.trim() || "Not specified";
+      const lik = document.getElementById("dpia-likelihood").value;
+      const sev = document.getElementById("dpia-severity").value;
+      const ctrlStr = document.getElementById("dpia-controls").value;
       const codes = Array.from(document.querySelectorAll("#dpia-checks input:checked")).map(i => i.value);
       const count = codes.length;
       const explicit35 = (codes.includes("sensitive_data") && codes.includes("large_scale")) || (codes.includes("profiling") && codes.includes("automated_decisions"));
@@ -975,6 +1011,21 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         cls = "alert alert-pass";
       }
 
+      const rMap = { low: 1, medium: 2, high: 3 };
+      const cMap = { none: 0, partial: 2, strong: 4 };
+      const toBand = s => s >= 6 ? "HIGH" : (s >= 3 ? "MEDIUM" : "LOW");
+      const inhScore = (rMap[lik] || 2) * (rMap[sev] || 2);
+      const resScore = Math.max(1, inhScore - (cMap[ctrlStr] ?? 2));
+      const inherentRisk = toBand(inhScore);
+      const residualRisk = toBand(resScore);
+      const art36Note = residualRisk === "HIGH"
+        ? "ALERT — Art. 36 RGPD Prior Consultation REQUIRED: Residual risk remains HIGH despite controls. Consult the AEPD before starting processing."
+        : (verdict === "MANDATORY"
+          ? "Residual risk mitigated to " + residualRisk + "; Art. 36 AEPD prior consultation not triggered provided documented safeguards are enforced."
+          : "Art. 36 prior consultation not triggered (residual risk: " + residualRisk + ").");
+      const riskCls = residualRisk === "HIGH" ? "alert alert-fail" : (residualRisk === "MEDIUM" ? "alert" : "alert alert-pass");
+      const riskBanner = "<div class='" + riskCls + "'>Risk Matrix: Inherent <strong>" + inherentRisk + "</strong> &rarr; Residual <strong>" + residualRisk + "</strong> (" + escapeHtml(art36Note) + ")</div>";
+
       let lia = null;
       let liaBanner = "";
       if (document.getElementById("lia-enabled").checked) {
@@ -991,17 +1042,24 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         lia = { verdict: lVerdict, score, purpose_clear: p, strictly_necessary: n, reasonable_expectation: e, low_impact_or_mitigated: m, opt_out_available: o, note };
       }
 
-      const hash = await sha256Hex(JSON.stringify({ name, ctrl, codes, verdict, lia }));
-      lastDpiaJson = { activity_name: name, controller: ctrl, verdict, triggered_codes: codes, lia, evidence_sha256: hash };
+      const hash = await sha256Hex(JSON.stringify({ name, ctrl, codes, verdict, lik, sev, ctrlStr, inherentRisk, residualRisk, lia }));
+      lastDpiaJson = { activity_name: name, controller: ctrl, verdict, likelihood: lik, severity: sev, controls_strength: ctrlStr, inherent_risk: inherentRisk, residual_risk: residualRisk, art36_consultation_note: art36Note, triggered_codes: codes, lia, evidence_sha256: hash };
       lastDpiaMd =
         "# DPIA (EIPD) & LIA Triage Record: " + name + "\n" +
-        "**Controller:** " + ctrl + "  \n**Verdict:** **" + verdict + "**  \n**Evidence SHA-256:** `" + hash + "`\n\n" +
+        "**Controller:** " + ctrl + "  \n**Verdict:** **" + verdict + "**  \n" +
+        "**Risk Matrix:** Likelihood=`" + lik.toUpperCase() + "` × Severity=`" + sev.toUpperCase() + "` → Inherent: **" + inherentRisk + "** | Controls: `" + ctrlStr.toUpperCase() + "` → Residual: **" + residualRisk + "**  \n" +
+        "**Evidence SHA-256:** `" + hash + "`\n\n" +
         "## 1. DPIA Assessment\n" + summary + "\n\n### Triggered Criteria (" + count + ")\n" +
         (codes.length ? codes.map(c => "- **" + DPIA_META[c].title + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hint).join("\n") : "- None") +
-        (lia ? "\n\n## 2. Legitimate Interest Assessment (Art. 6.1.f)\n- **Verdict:** **" + lia.verdict + "** (" + lia.score + "/5)\n" + (lia.note ? "- **Note:** " + lia.note + "\n" : "") : "\n");
+        "\n\n### Prior Consultation (Art. 36 RGPD)\n- " + art36Note +
+        (lia ? "\n\n## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)\n**Overall Verdict:** **" + lia.verdict + "** (" + lia.score + "/5)\n\n" +
+          "### Part 1 — Purpose Test (Finalidad legítima)\n- **Clear & Lawful Legitimate Interest:** " + (lia.purpose_clear ? "Yes" : "No") + "\n\n" +
+          "### Part 2 — Necessity Test (Necesidad)\n- **Strictly Necessary (No Less Intrusive Alternative):** " + (lia.strictly_necessary ? "Yes" : "No") + "\n\n" +
+          "### Part 3 — Balancing Test (Juicio de Ponderación)\n- **Reasonable Expectation:** " + (lia.reasonable_expectation ? "Yes" : "No") + "\n- **Low Impact / Safeguards Applied:** " + (lia.low_impact_or_mitigated ? "Yes" : "No") + "\n- **Easy Opt-Out (Art. 21 RGPD):** " + (lia.opt_out_available ? "Yes" : "No") + "\n" +
+          (lia.note ? "- **Justification Note:** " + lia.note + "\n" : "") : "\n");
 
       document.getElementById("dpia-result").innerHTML =
-        "<div class='" + cls + "'>" + escapeHtml(summary) + "</div>" + liaBanner + "<pre>" + escapeHtml(lastDpiaMd) + "</pre>";
+        "<div class='" + cls + "'>" + escapeHtml(summary) + "</div>" + riskBanner + liaBanner + "<pre>" + escapeHtml(lastDpiaMd) + "</pre>";
       document.getElementById("btn-dpia-md").style.display = "inline-block";
       document.getElementById("btn-dpia-json").style.display = "inline-block";
     }

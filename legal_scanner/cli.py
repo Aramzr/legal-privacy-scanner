@@ -206,6 +206,9 @@ def cmd_dpia(args: argparse.Namespace) -> int:
         activity_name=args.activity,
         triggered_codes=codes,
         controller=args.controller or "",
+        likelihood=args.likelihood,
+        severity=args.severity,
+        controls_strength=args.controls,
     )
     md = format_dpia_markdown(report)
     if args.md_out:
@@ -297,6 +300,9 @@ def main(argv: list[str] | None = None) -> int:
     p_dpia.add_argument("activity", help="Name of the processing activity")
     p_dpia.add_argument("--controller", help="Data controller name")
     p_dpia.add_argument("--triggers", default="", help=f"Comma-separated criteria codes: {valid_codes}")
+    p_dpia.add_argument("--likelihood", choices=["low", "medium", "high"], default="medium", help="Risk likelihood")
+    p_dpia.add_argument("--severity", choices=["low", "medium", "high"], default="medium", help="Impact severity")
+    p_dpia.add_argument("--controls", choices=["none", "partial", "strong"], default="partial", help="Safeguards strength")
     p_dpia.add_argument("--json", action="store_true", help="Output JSON")
     p_dpia.add_argument("--md-out", help="Write Markdown DPIA triage record to path")
     p_dpia.set_defaults(func=cmd_dpia)

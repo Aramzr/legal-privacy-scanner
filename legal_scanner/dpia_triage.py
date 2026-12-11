@@ -120,6 +120,11 @@ class DpiaTriageReport:
     legal_citations: List[str]
     safeguards: List[str]
     art36_consultation_note: str
+    likelihood: str = "medium"
+    severity: str = "medium"
+    controls_strength: str = "partial"
+    inherent_risk: str = "MEDIUM"
+    residual_risk: str = "LOW"
     lia: Optional[LiaAssessment] = None
     evidence_sha256: str = ""
 
@@ -178,11 +183,26 @@ def evaluate_lia(
     )
 
 
+_RISK_LEVELS = {"low": 1, "medium": 2, "high": 3}
+_CONTROL_REDUCTION = {"none": 0, "partial": 2, "strong": 4}
+
+
+def _score_to_band(score: int) -> str:
+    if score >= 6:
+        return "HIGH"
+    if score >= 3:
+        return "MEDIUM"
+    return "LOW"
+
+
 def evaluate_dpia_triage(
     activity_name: str,
     triggered_codes: List[str],
     controller: str = "",
     lia: Optional[LiaAssessment] = None,
+    likelihood: str = "medium",
+    severity: str = "medium",
+    controls_strength: str = "partial",
 ) -> DpiaTriageReport:
     """Evaluate whether an EIPD/DPIA is mandatory under RGPD Art. 35 & AEPD Art. 35.4."""
     clean_codes = []
@@ -194,7 +214,7 @@ def evaluate_dpia_triage(
     triggered = [CRITERIA_BY_CODE[c] for c in clean_codes]
     count = len(triggered)
 
-    # Explicit Art. 35.3 triggers (large_scale + sensitive_data, or automated_decisions, or systematic_monitoring at scale)
+    # Explicit Art. 35.3 triggers (large_scale + sensitive_data, or profiling + automated_decisions)
     explicit_art35_3 = (
         ("sensitive_data" in clean_codes and "large_scale" in clean_codes)
         or ("profiling" in clean_codes and "automated_decisions" in clean_codes)
@@ -219,6 +239,15 @@ def evaluate_dpia_triage(
             "Maintain the processing activity in your Art. 30 ROPA and review if purposes or technology change."
         )
 
+    lik = likelihood.lower().strip() if likelihood.lower().strip() in _RISK_LEVELS else "medium"
+    sev = severity.lower().strip() if severity.lower().strip() in _RISK_LEVELS else "medium"
+    ctrl = controls_strength.lower().strip() if controls_strength.lower().strip() in _CONTROL_REDUCTION else "partial"
+
+    inherent_score = _RISK_LEVELS[lik] * _RISK_LEVELS[sev]
+    residual_score = max(1, inherent_score - _CONTROL_REDUCTION[ctrl])
+    inherent_risk = _score_to_band(inherent_score)
+    residual_risk = _score_to_band(residual_score)
+
     citations = sorted({c.legal_ref for c in triggered})
     if not citations:
         citations = ["Art. 35.1 RGPD", "Art. 30 RGPD (ROPA)"]
@@ -227,12 +256,18 @@ def evaluate_dpia_triage(
     if not safeguards:
         safeguards = ["Maintain Art. 13 transparency notice, minimization, and standard Art. 32 security measures."]
 
-    art36_note = (
-        "If residual risk remains HIGH after applying safeguards, prior consultation with the AEPD "
-        "(Art. 36 RGPD) is required before starting processing."
-        if verdict == "MANDATORY"
-        else "Art. 36 prior consultation not triggered unless residual risk is later assessed as high."
-    )
+    if residual_risk == "HIGH":
+        art36_note = (
+            "ALERT — Art. 36 RGPD Prior Consultation REQUIRED: Residual risk remains HIGH despite controls. "
+            "Consult the AEPD before starting processing."
+        )
+    elif verdict == "MANDATORY":
+        art36_note = (
+            f"Residual risk mitigated to {residual_risk}; Art. 36 AEPD prior consultation not triggered "
+            "provided documented safeguards are enforced."
+        )
+    else:
+        art36_note = f"Art. 36 prior consultation not triggered (residual risk: {residual_risk})."
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     payload_for_hash = {
@@ -240,6 +275,11 @@ def evaluate_dpia_triage(
         "controller": controller.strip(),
         "triggered_codes": clean_codes,
         "verdict": verdict,
+        "likelihood": lik,
+        "severity": sev,
+        "controls_strength": ctrl,
+        "inherent_risk": inherent_risk,
+        "residual_risk": residual_risk,
         "lia": asdict(lia) if lia else None,
     }
     evidence_sha256 = hashlib.sha256(
@@ -257,6 +297,11 @@ def evaluate_dpia_triage(
         legal_citations=citations,
         safeguards=safeguards,
         art36_consultation_note=art36_note,
+        likelihood=lik,
+        severity=sev,
+        controls_strength=ctrl,
+        inherent_risk=inherent_risk,
+        residual_risk=residual_risk,
         lia=lia,
         evidence_sha256=evidence_sha256,
     )
@@ -268,6 +313,9 @@ def format_dpia_markdown(report: DpiaTriageReport) -> str:
         f"**Controller:** {report.controller}  ",
         f"**Date (UTC):** {report.evaluated_at_utc}  ",
         f"**Verdict:** **{report.verdict}**  ",
+        f"**Risk Matrix:** Likelihood=`{report.likelihood.upper()}` × Severity=`{report.severity.upper()}` "
+        f"→ Inherent: **{report.inherent_risk}** | Controls: `{report.controls_strength.upper()}` "
+        f"→ Residual: **{report.residual_risk}**  ",
         f"**Evidence SHA-256 (Art. 5.2 RGPD):** `{report.evidence_sha256}`",
         "",
         "## 1. DPIA (Art. 35 RGPD / AEPD Art. 35.4) Assessment",
@@ -292,20 +340,26 @@ def format_dpia_markdown(report: DpiaTriageReport) -> str:
             [
                 "",
                 "## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)",
-                f"- **Verdict:** **{report.lia.verdict}** (Score: {report.lia.score}/5)",
-                f"- **Clear & Lawful Purpose:** {'Yes' if report.lia.purpose_clear else 'No'}",
-                f"- **Strictly Necessary (Least Intrusive):** {'Yes' if report.lia.strictly_necessary else 'No'}",
+                f"**Overall Verdict:** **{report.lia.verdict}** (Score: {report.lia.score}/5)",
+                "",
+                "### Part 1 — Purpose Test (Finalidad legítima)",
+                f"- **Clear & Lawful Legitimate Interest:** {'Yes' if report.lia.purpose_clear else 'No'}",
+                "",
+                "### Part 2 — Necessity Test (Necesidad)",
+                f"- **Strictly Necessary (No Less Intrusive Alternative):** {'Yes' if report.lia.strictly_necessary else 'No'}",
+                "",
+                "### Part 3 — Balancing Test (Juicio de Ponderación)",
                 f"- **Reasonable Expectation of Data Subject:** {'Yes' if report.lia.reasonable_expectation else 'No'}",
                 f"- **Low Impact / Safeguards Applied:** {'Yes' if report.lia.low_impact_or_mitigated else 'No'}",
-                f"- **Easy Opt-Out (Art. 21):** {'Yes' if report.lia.opt_out_available else 'No'}",
+                f"- **Easy Opt-Out (Art. 21 RGPD):** {'Yes' if report.lia.opt_out_available else 'No'}",
             ]
         )
         if report.lia.justification_note:
             lines.append(f"- **Justification Note:** {report.lia.justification_note}")
         if report.lia.recommendations:
-            lines.append("- **Required LIA Actions:**")
+            lines.extend(["", "### Required LIA Actions"])
             for r in report.lia.recommendations:
-                lines.append(f"  - {r}")
+                lines.append(f"- {r}")
 
     lines.append("")
     return "\n".join(lines)
