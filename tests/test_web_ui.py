@@ -94,6 +94,26 @@ class TestWebUI(unittest.TestCase):
             self.assertEqual(data["report"]["lia"]["verdict"], "PASS")
             self.assertIn("DPIA (EIPD) & LIA Triage Record", data["markdown"])
 
+    def test_ropa_endpoint(self) -> None:
+        payload = json.dumps({
+            "controller": "Ejemplo S.L.",
+            "purpose": "Newsletter",
+            "legal_basis": "Art. 6.1.a RGPD",
+            "rights_contact": "privacidad@ejemplo.invalid",
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            self._url("/api/ropa"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as resp:
+            self.assertEqual(resp.status, 200)
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("rgpd-first-layer", data["first_layer_html"])
+            self.assertIn("Art. 30 RGPD", data["ropa_markdown"])
+            self.assertIn("record_sha256", data["ropa_csv"])
+
 
 if __name__ == "__main__":
     unittest.main()

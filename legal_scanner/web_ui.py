@@ -15,6 +15,7 @@ from typing import Any, Dict
 from .dpia_triage import evaluate_dpia_triage, evaluate_lia, format_dpia_markdown
 from .infra_audit import run_infra_audit
 from .report import format_markdown_report
+from .ropa_builder import FirstLayerAndRopaInput, build_first_layer_and_ropa
 from .rubric import cross_check_policy_vs_infra, evaluate_policy_text
 from .tech_audit import fetch_and_inspect
 
@@ -395,18 +396,22 @@ HTML_APP = r"""<!DOCTYPE html>
     <!-- TAB 3: FIRST LAYER & ROPA -->
     <section id="tab-firstlayer" class="panel">
       <div class="card">
-        <h2>Art. 13 "First-Layer" (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
+        <h2>Art. 13 &ldquo;First-Layer&rdquo; (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
         <div class="grid-2">
           <div>
             <label for="fl-controller">Data Controller (Responsable)</label>
             <input id="fl-controller" type="text" placeholder="e.g. Acme Legal S.L. (NIF B12345678)" />
           </div>
           <div>
+            <label for="fl-dpo">DPO Contact (Optional)</label>
+            <input id="fl-dpo" type="text" placeholder="e.g. dpo@acme.es" />
+          </div>
+          <div>
             <label for="fl-purpose">Purpose (Finalidad)</label>
             <input id="fl-purpose" type="text" placeholder="e.g. Responding to contact requests and quotes" />
           </div>
           <div>
-            <label for="fl-basis">Legal Basis (Base jurídica)</label>
+            <label for="fl-basis">Legal Basis (Base jur&iacute;dica)</label>
             <select id="fl-basis">
               <option value="Art. 6.1.a RGPD — Consentimiento del interesado">Consent (Art. 6.1.a RGPD)</option>
               <option value="Art. 6.1.b RGPD — Ejecución de un contrato o medidas precontractuales">Contract / Pre-contractual (Art. 6.1.b RGPD)</option>
@@ -419,19 +424,34 @@ HTML_APP = r"""<!DOCTYPE html>
             <input id="fl-recipients" type="text" placeholder="e.g. No data shared except legal obligation / hosting processors" />
           </div>
           <div>
-            <label for="fl-rights">Rights Email &amp; Retention</label>
-            <input id="fl-rights" type="text" placeholder="e.g. privacidad@acme.es · 2 years" />
+            <label for="fl-transfers">International Transfers (Cap. V)</label>
+            <input id="fl-transfers" type="text" placeholder="e.g. None / EU-US DPF + SCC" />
           </div>
           <div>
-            <label for="fl-url">Full Privacy Policy URL</label>
+            <label for="fl-rights">Rights Email / Channel</label>
+            <input id="fl-rights" type="text" placeholder="e.g. privacidad@acme.es" />
+          </div>
+          <div>
+            <label for="fl-retention">Retention Period (Conservaci&oacute;n)</label>
+            <input id="fl-retention" type="text" placeholder="e.g. 2 years / statutory tax periods" />
+          </div>
+          <div>
+            <label for="fl-datacat">Data Categories (Art. 30)</label>
+            <input id="fl-datacat" type="text" placeholder="e.g. Identifying and contact data" />
+          </div>
+          <div>
+            <label for="fl-url">Full Privacy Policy URL (2nd Layer)</label>
             <input id="fl-url" type="url" placeholder="https://acme.es/politica-de-privacidad/" />
           </div>
         </div>
         <div class="row">
-          <button class="btn" onclick="generateFirstLayer()">Generate First-Layer &amp; ROPA</button>
+          <button id="btn-ropa" class="btn" onclick="generateFirstLayer()">Generate First-Layer &amp; ROPA</button>
+          <button id="btn-ropa-html" class="btn btn-secondary" style="display:none;" onclick="downloadRopaHtml()">Download First-Layer (.html)</button>
+          <button id="btn-ropa-md" class="btn btn-secondary" style="display:none;" onclick="downloadRopaMarkdown()">Download ROPA (.md)</button>
+          <button id="btn-ropa-csv" class="btn btn-secondary" style="display:none;" onclick="downloadRopaCsv()">Download ROPA (.csv)</button>
         </div>
         <div id="fl-output" style="margin-top:1rem;display:none;">
-          <h3 style="font-size:0.95rem;">Copy-Paste First-Layer Notice (HTML + Text)</h3>
+          <h3 style="font-size:0.95rem;">Copy-Paste First-Layer Notice (HTML)</h3>
           <pre id="fl-html"></pre>
           <h3 style="font-size:0.95rem;">Art. 30 ROPA Entry (Markdown)</h3>
           <pre id="fl-ropa"></pre>
@@ -645,35 +665,60 @@ HTML_APP = r"""<!DOCTYPE html>
       triggerDownload("dpia_lia_triage.json", JSON.stringify(lastDpiaPayload, null, 2), "application/json");
     }
 
-    function generateFirstLayer() {
-      const ctrl = document.getElementById("fl-controller").value.trim() || "[Controller Name]";
-      const purp = document.getElementById("fl-purpose").value.trim() || "[Purpose]";
-      const basis = document.getElementById("fl-basis").value;
-      const rec = document.getElementById("fl-recipients").value.trim() || "No se cederán datos a terceros, salvo obligación legal.";
-      const rights = document.getElementById("fl-rights").value.trim() || "[email@domain.com]";
-      const url = document.getElementById("fl-url").value.trim() || "https://example.com/privacidad";
+    let lastRopaPayload = null;
 
-      const htmlBlock =
-        "<p><strong>Información básica sobre protección de datos:</strong><br>\n" +
-        "<strong>Responsable:</strong> " + escapeHtml(ctrl) + "<br>\n" +
-        "<strong>Finalidad:</strong> " + escapeHtml(purp) + "<br>\n" +
-        "<strong>Legitimación:</strong> " + escapeHtml(basis) + "<br>\n" +
-        "<strong>Destinatarios:</strong> " + escapeHtml(rec) + "<br>\n" +
-        "<strong>Derechos y conservación:</strong> Acceder, rectificar y suprimir los datos (" + escapeHtml(rights) + ").<br>\n" +
-        "<strong>Información adicional:</strong> Consulte la <a href=\"" + escapeHtml(url) + "\">Política de Privacidad</a>.</p>";
+    async function generateFirstLayer() {
+      const payload = {
+        controller: document.getElementById("fl-controller").value.trim(),
+        dpo_contact: document.getElementById("fl-dpo").value.trim(),
+        purpose: document.getElementById("fl-purpose").value.trim(),
+        legal_basis: document.getElementById("fl-basis").value,
+        recipients: document.getElementById("fl-recipients").value.trim(),
+        international_transfers: document.getElementById("fl-transfers").value.trim(),
+        rights_contact: document.getElementById("fl-rights").value.trim(),
+        retention: document.getElementById("fl-retention").value.trim(),
+        data_categories: document.getElementById("fl-datacat").value.trim(),
+        policy_url: document.getElementById("fl-url").value.trim()
+      };
+      const btn = document.getElementById("btn-ropa");
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+      try {
+        const res = await fetch("/api/ropa", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Generation failed");
+        lastRopaPayload = data;
+        document.getElementById("fl-output").style.display = "block";
+        document.getElementById("fl-html").textContent = data.first_layer_html;
+        document.getElementById("fl-ropa").textContent = data.ropa_markdown;
+        document.getElementById("btn-ropa-html").style.display = "inline-block";
+        document.getElementById("btn-ropa-md").style.display = "inline-block";
+        document.getElementById("btn-ropa-csv").style.display = "inline-block";
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate First-Layer & ROPA";
+      }
+    }
 
-      const ropaBlock =
-        "## Registro de Actividades de Tratamiento (Art. 30 RGPD)\n" +
-        "- **Responsable:** " + ctrl + "\n" +
-        "- **Actividad / Finalidad:** " + purp + "\n" +
-        "- **Base Jurídica:** " + basis + "\n" +
-        "- **Destinatarios:** " + rec + "\n" +
-        "- **Contacto Derechos / Plazo:** " + rights + "\n" +
-        "- **Política:** " + url;
+    function downloadRopaHtml() {
+      if (!lastRopaPayload) return;
+      triggerDownload("first_layer_notice.html", lastRopaPayload.first_layer_html, "text/html");
+    }
 
-      document.getElementById("fl-output").style.display = "block";
-      document.getElementById("fl-html").textContent = htmlBlock;
-      document.getElementById("fl-ropa").textContent = ropaBlock;
+    function downloadRopaMarkdown() {
+      if (!lastRopaPayload) return;
+      triggerDownload("ropa_art30_entry.md", lastRopaPayload.ropa_markdown, "text/markdown");
+    }
+
+    function downloadRopaCsv() {
+      if (!lastRopaPayload) return;
+      triggerDownload("ropa_art30_entry.csv", lastRopaPayload.ropa_csv, "text/csv");
     }
   </script>
 </body>
@@ -805,6 +850,23 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
                     "markdown": format_dpia_markdown(report),
                 },
             )
+            return
+
+        if self.path == "/api/ropa":
+            inp = FirstLayerAndRopaInput(
+                controller=str(body.get("controller") or ""),
+                purpose=str(body.get("purpose") or ""),
+                legal_basis=str(body.get("legal_basis") or ""),
+                recipients=str(body.get("recipients") or ""),
+                rights_contact=str(body.get("rights_contact") or ""),
+                retention=str(body.get("retention") or ""),
+                policy_url=str(body.get("policy_url") or ""),
+                dpo_contact=str(body.get("dpo_contact") or ""),
+                data_categories=str(body.get("data_categories") or ""),
+                international_transfers=str(body.get("international_transfers") or ""),
+            )
+            out = build_first_layer_and_ropa(inp)
+            self._send_json(HTTPStatus.OK, out.to_dict())
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown API endpoint"})

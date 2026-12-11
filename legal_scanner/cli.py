@@ -12,6 +12,7 @@ from typing import Dict
 from .dpia_triage import DPIA_CRITERIA, evaluate_dpia_triage, format_dpia_markdown
 from .infra_audit import run_infra_audit
 from .report import format_markdown_report, format_terminal_report
+from .ropa_builder import FirstLayerAndRopaInput, build_first_layer_and_ropa
 from .rubric import cross_check_policy_vs_infra, evaluate_policy_text
 from .tech_audit import fetch_and_inspect
 from .web_ui import serve_ui
@@ -216,6 +217,31 @@ def cmd_dpia(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ropa(args: argparse.Namespace) -> int:
+    inp = FirstLayerAndRopaInput(
+        controller=args.controller,
+        purpose=args.purpose,
+        legal_basis=args.basis,
+        recipients=args.recipients,
+        rights_contact=args.rights,
+        retention=args.retention,
+        policy_url=args.url,
+        dpo_contact=args.dpo or "",
+    )
+    out = build_first_layer_and_ropa(inp)
+    if args.md_out:
+        Path(args.md_out).write_text(out.ropa_markdown, encoding="utf-8")
+    if args.csv_out:
+        Path(args.csv_out).write_text(out.ropa_csv, encoding="utf-8")
+    if args.json:
+        print(json.dumps(out.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(out.first_layer_text)
+        print("\n" + "=" * 78 + "\n")
+        print(out.ropa_markdown)
+    return 0
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     serve_ui(host=args.host, port=args.port, open_browser=args.open)
     return 0
@@ -275,7 +301,21 @@ def main(argv: list[str] | None = None) -> int:
     p_dpia.add_argument("--md-out", help="Write Markdown DPIA triage record to path")
     p_dpia.set_defaults(func=cmd_dpia)
 
-    p_ui = sub.add_parser("ui", help="Launch the interactive Web UI (Scanner + DPIA Triage + First-Layer Builder)")
+    p_ropa = sub.add_parser("ropa", help="Generate Art. 13 First-Layer notice and Art. 30 ROPA entry")
+    p_ropa.add_argument("--controller", required=True, help="Data controller name")
+    p_ropa.add_argument("--purpose", required=True, help="Processing purpose")
+    p_ropa.add_argument("--basis", default="Art. 6.1.a RGPD — Consentimiento del interesado", help="Legal basis")
+    p_ropa.add_argument("--recipients", default="No se cederán datos a terceros, salvo obligación legal.", help="Recipients")
+    p_ropa.add_argument("--rights", default="privacidad@example.com", help="Rights contact email/address")
+    p_ropa.add_argument("--retention", default="Durante el tiempo necesario y plazos legales.", help="Retention period")
+    p_ropa.add_argument("--url", default="https://example.com/politica-de-privacidad/", help="Privacy policy URL")
+    p_ropa.add_argument("--dpo", help="Optional DPO contact")
+    p_ropa.add_argument("--json", action="store_true", help="Output JSON")
+    p_ropa.add_argument("--md-out", help="Write Markdown ROPA entry to path")
+    p_ropa.add_argument("--csv-out", help="Write CSV ROPA row to path")
+    p_ropa.set_defaults(func=cmd_ropa)
+
+    p_ui = sub.add_parser("ui", help="Launch the interactive Web UI (Scanner + DPIA/LIA Triage + First-Layer/ROPA Builder)")
     p_ui.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     p_ui.add_argument("--port", type=int, default=8080, help="Port to listen on (default: 8080)")
     p_ui.add_argument("--open", action="store_true", help="Open the Web UI in your default browser")
