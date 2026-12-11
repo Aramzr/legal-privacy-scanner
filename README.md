@@ -1,5 +1,7 @@
 # Legal Privacy Scanner (`legal_scanner`)
 
+**Live Browser Demo (No Install Required):** [aramzr.github.io/legal-privacy-scanner](https://aramzr.github.io/legal-privacy-scanner/)
+
 Zero-dependency Python 3.12 CLI & forensic compliance engine for evaluating **GDPR (RGPD)**, **Spanish LOPDGDD**, HTTP/tracker hygiene, and passive web/DNS/TLS infrastructure.
 
 ## What It Does

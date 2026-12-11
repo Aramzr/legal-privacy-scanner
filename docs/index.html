@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Legal Privacy Scanner &amp; DPO Toolkit — Live Browser Edition</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --pass: #22c55e;
+      --warn: #f59e0b;
+      --fail: #ef4444;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 1.5rem;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand h1 { margin: 0; font-size: 1.3rem; letter-spacing: -0.01em; }
+    .brand p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      text-decoration: none;
+    }
+    main { max-width: 1100px; margin: 1.5rem auto 3rem; padding: 0 1rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .card h2 { margin: 0 0 0.75rem; font-size: 1.08rem; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    input[type="text"], input[type="url"], select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    textarea { min-height: 165px; resize: vertical; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.85rem; }
+    .checkbox-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn {
+      background: var(--accent-2);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.15rem;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent); color: #0b1120; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #293548; color: #fff; }
+    .score-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface-2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .score-num { font-size: 2.2rem; font-weight: 800; line-height: 1; }
+    .pill {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .pill-pass { background: rgba(34, 197, 94, 0.18); color: var(--pass); }
+    .pill-part { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .pill-fail { background: rgba(239, 68, 68, 0.18); color: var(--fail); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 0.6rem;
+      font-size: 0.9rem;
+      border-left: 4px solid var(--warn);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .alert-fail { border-left-color: var(--fail); background: rgba(239, 68, 68, 0.1); }
+    .alert-pass { border-left-color: var(--pass); background: rgba(34, 197, 94, 0.1); }
+    .info-note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      margin-bottom: 0.9rem;
+    }
+    pre {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 1.5rem 1rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Legal Privacy Scanner &amp; DPO Toolkit</h1>
+        <p>100% Client-Side Browser Edition · RGPD / LOPDGDD Policy Evaluator, DPIA Triage &amp; First-Layer / ROPA Builder</p>
+      </div>
+      <a class="badge" href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer">
+        GitHub · Aramzr/legal-privacy-scanner
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('scanner', this)">1. Privacy Policy Evaluator</button>
+      <button class="tab-btn" onclick="switchTab('dpia', this)">2. DPIA (EIPD) &amp; LIA Triage</button>
+      <button class="tab-btn" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
+    </div>
+
+    <!-- TAB 1: CLIENT-SIDE POLICY EVALUATOR -->
+    <section id="tab-scanner" class="panel active">
+      <div class="card">
+        <h2>Evaluate a Privacy Policy (12-Point Art. 13 RGPD / LOPDGDD Rubric)</h2>
+        <div class="info-note">
+          Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> from the <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repo</a>.
+        </div>
+        <label for="policy-label">Entity / Policy Label (Optional)</label>
+        <input id="policy-label" type="text" placeholder="e.g. Example Legal S.L. — Privacy Policy" style="margin-bottom:0.8rem;" />
+        <label for="scan-text">Paste Privacy Policy Text</label>
+        <textarea id="scan-text" placeholder="Paste your Spanish or English privacy policy text here..."></textarea>
+        <div class="row">
+          <button class="btn" onclick="evaluatePolicyClient()">Evaluate Policy</button>
+          <button class="btn btn-secondary" onclick="loadSamplePolicy()">Load Sample Policy (With Red Flags)</button>
+        </div>
+      </div>
+
+      <div id="scan-output" style="display:none;">
+        <div class="card">
+          <div class="score-hero">
+            <div>
+              <div style="color:var(--muted);font-size:0.85rem;">RGPD / LOPDGDD Maturity Index</div>
+              <div id="res-band" style="font-weight:700;font-size:1.1rem;margin-top:0.2rem;"></div>
+            </div>
+            <div style="text-align:right;">
+              <div id="res-score" class="score-num"></div>
+              <div id="res-points" style="color:var(--muted);font-size:0.85rem;"></div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:0;margin-bottom:1rem;">
+            <button class="btn btn-secondary" onclick="downloadPolicyMd()">Download Markdown Report (.md)</button>
+            <button class="btn btn-secondary" onclick="downloadPolicyJson()">Download JSON (.json)</button>
+          </div>
+          <div id="res-redflags"></div>
+          <h3 style="margin-top:1.25rem;font-size:1rem;">12-Point Art. 13 RGPD / LOPDGDD Rubric</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Criterion</th><th>Score</th><th>Status</th><th>Recommended Action</th></tr>
+              </thead>
+              <tbody id="res-criteria"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DPIA & LIA WIZARD -->
+    <section id="tab-dpia" class="panel">
+      <div class="card">
+        <h2>AEPD / Art. 35 RGPD DPIA (EIPD) &amp; Art. 6.1.f LIA Triage Wizard</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-top:0;">
+          Select all risk criteria that apply. Under AEPD Art. 35.4 / EDPB WP248, meeting <strong>2 or more</strong> triggers requires a formal DPIA.
+        </p>
+        <div class="grid-2" style="margin-bottom:0.9rem;">
+          <div>
+            <label for="dpia-name">Processing Activity Name</label>
+            <input id="dpia-name" type="text" placeholder="e.g. Customer Portal &amp; Automated Triage" />
+          </div>
+          <div>
+            <label for="dpia-controller">Data Controller (Responsable)</label>
+            <input id="dpia-controller" type="text" placeholder="e.g. Acme Legal S.L." />
+          </div>
+        </div>
+        <div class="grid-2" id="dpia-checks">
+          <label class="checkbox-inline"><input type="checkbox" value="profiling" /> Evaluation, scoring, or profiling (Art. 35.3.a)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="automated_decisions" /> Automated decisions with legal/significant effect (Art. 22)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="systematic_monitoring" /> Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="sensitive_data" /> Special categories (Art. 9) or criminal data (Art. 10)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="large_scale" /> Large-scale data processing</label>
+          <label class="checkbox-inline"><input type="checkbox" value="dataset_matching" /> Matching or combining datasets across sources</label>
+          <label class="checkbox-inline"><input type="checkbox" value="vulnerable_subjects" /> Vulnerable subjects (minors &lt;14, patients, employees)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="innovative_tech" /> Innovative technology, AI, or biometrics</label>
+          <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> Non-adequate transfers (Cap. V) or denial of rights/service</label>
+        </div>
+
+        <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border);">
+          <label class="checkbox-inline" style="margin-bottom:0.6rem;">
+            <input id="lia-enabled" type="checkbox" onchange="toggleLia()" />
+            <strong>Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderaci&oacute;n)</strong>
+          </label>
+          <div id="lia-box" style="display:none;">
+            <div class="grid-2">
+              <label class="checkbox-inline"><input id="lia-purpose" type="checkbox" checked /> Clear, real &amp; lawful legitimate interest</label>
+              <label class="checkbox-inline"><input id="lia-necessary" type="checkbox" checked /> Strictly necessary (no less intrusive way)</label>
+              <label class="checkbox-inline"><input id="lia-expectation" type="checkbox" /> Subject would reasonably expect this processing</label>
+              <label class="checkbox-inline"><input id="lia-mitigated" type="checkbox" /> Low impact or strong safeguards applied</label>
+              <label class="checkbox-inline"><input id="lia-optout" type="checkbox" checked /> Easy Art. 21 right-to-object / opt-out available</label>
+            </div>
+            <div style="margin-top:0.6rem;">
+              <label for="lia-note">LIA Justification Note (Optional)</label>
+              <input id="lia-note" type="text" placeholder="e.g. B2B existing client communications with 1-click unsubscribe" />
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn" onclick="evaluateDpiaClient()">Run DPIA &amp; LIA Triage</button>
+          <button id="btn-dpia-md" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaMd()">Download Record (.md)</button>
+          <button id="btn-dpia-json" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaJson()">Download JSON (.json)</button>
+        </div>
+        <div id="dpia-result" style="margin-top:1rem;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FIRST LAYER & ROPA -->
+    <section id="tab-firstlayer" class="panel">
+      <div class="card">
+        <h2>Art. 13 &ldquo;First-Layer&rdquo; (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
+        <div class="grid-2">
+          <div>
+            <label for="fl-controller">Data Controller (Responsable)</label>
+            <input id="fl-controller" type="text" placeholder="e.g. Acme Legal S.L. (NIF B12345678)" />
+          </div>
+          <div>
+            <label for="fl-dpo">DPO Contact (Optional)</label>
+            <input id="fl-dpo" type="text" placeholder="e.g. dpo@acme.es" />
+          </div>
+          <div>
+            <label for="fl-purpose">Purpose (Finalidad)</label>
+            <input id="fl-purpose" type="text" placeholder="e.g. Responding to contact requests and quotes" />
+          </div>
+          <div>
+            <label for="fl-basis">Legal Basis (Base jur&iacute;dica)</label>
+            <select id="fl-basis">
+              <option value="Art. 6.1.a RGPD — Consentimiento del interesado">Consent (Art. 6.1.a RGPD)</option>
+              <option value="Art. 6.1.b RGPD — Ejecución de un contrato o medidas precontractuales">Contract / Pre-contractual (Art. 6.1.b RGPD)</option>
+              <option value="Art. 6.1.c RGPD — Obligación legal aplicable">Legal Obligation (Art. 6.1.c RGPD)</option>
+              <option value="Art. 6.1.f RGPD — Interés legítimo">Legitimate Interest (Art. 6.1.f RGPD)</option>
+            </select>
+          </div>
+          <div>
+            <label for="fl-recipients">Recipients (Destinatarios)</label>
+            <input id="fl-recipients" type="text" placeholder="e.g. No data shared except legal obligation / hosting processors" />
+          </div>
+          <div>
+            <label for="fl-transfers">International Transfers (Cap. V)</label>
+            <input id="fl-transfers" type="text" placeholder="e.g. None / EU-US DPF + SCC" />
+          </div>
+          <div>
+            <label for="fl-rights">Rights Email / Channel</label>
+            <input id="fl-rights" type="text" placeholder="e.g. privacidad@acme.es" />
+          </div>
+          <div>
+            <label for="fl-retention">Retention Period (Conservaci&oacute;n)</label>
+            <input id="fl-retention" type="text" placeholder="e.g. 2 years / statutory tax periods" />
+          </div>
+          <div>
+            <label for="fl-datacat">Data Categories (Art. 30)</label>
+            <input id="fl-datacat" type="text" placeholder="e.g. Identifying and contact data" />
+          </div>
+          <div>
+            <label for="fl-url">Full Privacy Policy URL (2nd Layer)</label>
+            <input id="fl-url" type="url" placeholder="https://acme.es/politica-de-privacidad/" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="generateRopaClient()">Generate First-Layer &amp; ROPA</button>
+          <button id="btn-ropa-html" class="btn btn-secondary" style="display:none;" onclick="downloadRopaHtml()">Download First-Layer (.html)</button>
+          <button id="btn-ropa-md" class="btn btn-secondary" style="display:none;" onclick="downloadRopaMd()">Download ROPA (.md)</button>
+          <button id="btn-ropa-csv" class="btn btn-secondary" style="display:none;" onclick="downloadRopaCsv()">Download ROPA (.csv)</button>
+        </div>
+        <div id="fl-output" style="margin-top:1rem;display:none;">
+          <h3 style="font-size:0.95rem;">Copy-Paste First-Layer Notice (HTML)</h3>
+          <pre id="fl-html"></pre>
+          <h3 style="font-size:0.95rem;">Art. 30 ROPA Entry (Markdown)</h3>
+          <pre id="fl-ropa"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <strong>Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?</strong>
+      Contact <strong>Aram Zaldivar Rodriguez</strong> ·
+      <a href="mailto:aramzaldivar@gmail.com" style="color:var(--accent);">aramzaldivar@gmail.com</a> ·
+      <a href="https://www.linkedin.com/in/aramzaldivarrodriguez" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">LinkedIn</a>
+    </div>
+    <div style="margin-top:0.35rem;">
+      Legal Privacy Scanner · Apache License 2.0 · Strictly passive / client-side compliance tooling (not legal advice).
+    </div>
+  </footer>
+
+  <script>
+    function switchTab(id, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+      return "unavailable-in-insecure-context";
+    }
+
+    // --- TAB 1: CLIENT-SIDE 12-POINT RGPD/LOPDGDD EVALUATOR ---
+    let lastPolicyMd = "";
+    let lastPolicyJson = null;
+
+    function loadSamplePolicy() {
+      document.getElementById("policy-label").value = "Sample Policy (Demo)";
+      document.getElementById("scan-text").value =
+        "Los datos serán tratados por , , , , para [INSERTAR FINALIDAD].\n" +
+        "Según la LOPD 15/1999, al visitar esta web acepta esta política y deberá enviar fotocopia del DNI para ejercer sus derechos.";
+    }
+
+    function hasAny(text, patterns) {
+      return patterns.some(p => p.test(text));
+    }
+
+    async function evaluatePolicyClient() {
+      const text = document.getElementById("scan-text").value.trim();
+      if (!text) return alert("Please paste privacy policy text.");
+      const label = document.getElementById("policy-label").value.trim() || "Offline Policy";
+      const clean = text.replace(/\s+/g, " ").trim();
+
+      const redFlags = [];
+      if (/tratados por\s*[,;:\s]{3,}/i.test(clean)) redFlags.push("Empty controller field detected (e.g. 'tratados por , , ,').");
+      const brackets = clean.match(/\[[^\]]{3,40}\]/g);
+      if (brackets) redFlags.push("Unreplaced template placeholder detected: " + brackets.slice(0, 3).join(", "));
+      if (/LOPD\s*15\/1999|Ley Orgánica\s*15\/1999|LORTAD/i.test(clean)) redFlags.push("Repealed law cited (LOPD 15/1999 instead of LOPDGDD 3/2018).");
+      if (/(?:fotocopia|copia)\s+(?:del?\s+|de\s+su\s+)?(?:DNI|NIF|pasaporte)/i.test(clean)) redFlags.push("Requests DNI/passport photocopy for rights exercise (AEPD minimization risk).");
+      if (/(?:aceptación|acepta)\s+(?:expresa\s+)?(?:de\s+)?la\s+presente\s+política|el\s+usuario\s+acepta\s+esta\s+política|al\s+visitar\s+(?:el\s+sitio\s+web|esta\s+web)[^.]{0,60}acepta/i.test(clean)) {
+        redFlags.push("Browsewrap / implied acceptance of privacy policy (invalid consent under RGPD).");
+      }
+
+      const hasNif = hasAny(clean, [/\b[A-HJNP-SUVW]\s*-?\s*\d{7,8}[A-J0-9]?\b/, /\b\d{8}\s*-?\s*[A-Z]\b/, /\bNIF\b|\bCIF\b|\bEIN\b/i]);
+      const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(clean);
+      const hasAddr = /\b28\d{3}\b|\b(?:Calle|C\/|Avda\.?|Avenida|Plaza|Paseo|Domicilio|St\s+NW|Street|Suite|Apt)\b/i.test(clean);
+      const c1 = (hasNif && hasEmail && hasAddr) ? 2 : ((hasNif || hasEmail || hasAddr) ? 1 : 0);
+
+      const hasDpo = hasAny(clean, [/delegado\s+de\s+protección\s+de\s+datos|\bDPD\b|\bDPO\b/i]);
+      const c2 = hasDpo ? (hasEmail ? 2 : 1) : 1;
+
+      const purposeHits = [/consulta|contacto|presupuesto/i, /servicio|cliente|contrato|facturación/i, /curr[íi]culum|selección/i, /comercial|newsletter|marketing/i]
+        .filter(p => p.test(clean)).length;
+      const c3 = purposeHits >= 2 ? 2 : (purposeHits === 1 ? 1 : 0);
+
+      const hasArt6 = /art(?:ículo|\.)?\s*6|base\s+jur[íi]dica|legitimación/i.test(clean);
+      const hasBases = /consentimiento|ejecución\s+de\s+un\s+contrato|obligación\s+legal|interés\s+legítimo/i.test(clean);
+      const c4 = (hasArt6 && hasBases) ? 2 : ((hasArt6 || hasBases) ? 1 : 0);
+
+      const c5 = /categor[íi]as\s+de\s+datos|datos\s+identificativos|art(?:ículo|\.)?\s*9|especialmente\s+protegidos/i.test(clean) ? 2 : 0;
+      const c6 = /destinatarios|encargados\s+del\s+tratamiento|art(?:ículo|\.)?\s*28/i.test(clean) ? 2 : (/terceros|proveedores/i.test(clean) ? 1 : 0);
+      const c7 = /transferencias\s+internacionales|cláusulas\s+contractuales\s+tipo|\bSCC\b|Data\s+Privacy\s+Framework|\bDPF\b/i.test(clean) ? 2 : 0;
+
+      const retentionMatches = (clean.match(/\b\d+\s*(?:años?|mes(?:es)?)\b/gi) || [])
+        .filter(m => !/13\s*años|14\s*años|18\s*años/i.test(m));
+      const c8 = retentionMatches.length > 0 ? 2 : (/plazo\s+de\s+conservación|mientras\s+dure/i.test(clean) ? 1 : 0);
+
+      const hasRights = /acceso|rectificación|supresión|oposición|limitación|portabilidad/i.test(clean);
+      const hasAepd = /\bAEPD\b|Agencia\s+Española\s+de\s+Protección\s+de\s+Datos/i.test(clean);
+      const c9 = (hasRights && hasAepd) ? 2 : ((hasRights || hasAepd) ? 1 : 0);
+
+      const c10 = /medidas\s+(?:técnicas|organizativas|de\s+seguridad)|art(?:ículo|\.)?\s*32|cifrado|TLS/i.test(clean) ? 2 : 0;
+      const c11 = (/RGPD|2016\/679/i.test(clean) && /LOPDGDD|3\/2018/i.test(clean)) ? 2 : (/RGPD|LOPDGDD/i.test(clean) ? 1 : 0);
+      const c12 = redFlags.length >= 2 ? 0 : (redFlags.length === 1 ? 1 : 2);
+
+      const criteria = [
+        { code: "c1", name: "Titular y contacto (NIF/CIF, domicilio, email)", score: c1, rec: "Include legal entity, NIF/CIF, postal address, and privacy email." },
+        { code: "c2", name: "Delegado de Protección de Datos (DPO)", score: c2, rec: "Specify DPO contact or clarify non-designation under Art. 37 RGPD." },
+        { code: "c3", name: "Finalidades del tratamiento", score: c3, rec: "Detail each specific processing purpose separately." },
+        { code: "c4", name: "Base jurídica (Art. 6 RGPD)", score: c4, rec: "Map each purpose to Art. 6.1.a/b/c/f RGPD." },
+        { code: "c5", name: "Categorías de datos", score: c5, rec: "List data categories and Art. 9 special categories if applicable." },
+        { code: "c6", name: "Destinatarios y encargados (Art. 28)", score: c6, rec: "Disclose processor categories and Art. 28 RGPD contracts." },
+        { code: "c7", name: "Transferencias internacionales (Cap. V)", score: c7, rec: "State DPF / SCCs / adequacy decisions for non-EEA transfers." },
+        { code: "c8", name: "Plazos de conservación", score: c8, rec: "Define concrete retention periods (e.g. 4y tax, 5y civil)." },
+        { code: "c9", name: "Derechos y reclamación ante AEPD", score: c9, rec: "Detail ARSULIPO rights and right to complain to the AEPD." },
+        { code: "c10", name: "Medidas de seguridad (Art. 32)", score: c10, rec: "Reference technical/organizational safeguards (Art. 32 RGPD)." },
+        { code: "c11", name: "Marco normativo vigente (RGPD + LOPDGDD)", score: c11, rec: "Cite RGPD (EU) 2016/679 and LOPDGDD 3/2018." },
+        { code: "c12", name: "Coherencia documental y ausencia de red flags", score: c12, rec: "Resolve placeholders, repealed laws, and invalid consent wording." }
+      ];
+
+      const totalScore = criteria.reduce((acc, c) => acc + c.score, 0);
+      const index100 = Math.round((totalScore / 24) * 1000) / 10;
+      const band = index100 >= 80 ? "Alta madurez (Cumplimiento sólido)" : (index100 >= 50 ? "Madurez media (Requiere ajustes)" : "Riesgo alto (Brechas críticas)");
+
+      document.getElementById("scan-output").style.display = "block";
+      document.getElementById("res-score").textContent = index100 + "/100";
+      document.getElementById("res-points").textContent = totalScore + "/24 points";
+      document.getElementById("res-band").textContent = band;
+
+      const rfDiv = document.getElementById("res-redflags");
+      rfDiv.innerHTML = "";
+      redFlags.forEach(rf => {
+        const el = document.createElement("div");
+        el.className = "alert alert-fail";
+        el.textContent = "Red Flag: " + rf;
+        rfDiv.appendChild(el);
+      });
+
+      const tbody = document.getElementById("res-criteria");
+      tbody.innerHTML = "";
+      criteria.forEach(c => {
+        const status = c.score === 2 ? "PASS" : (c.score === 1 ? "PARTIAL" : "FAIL");
+        const pillCls = c.score === 2 ? "pill-pass" : (c.score === 1 ? "pill-part" : "pill-fail");
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td><strong>" + c.code.toUpperCase() + "</strong> · " + escapeHtml(c.name) + "</td>" +
+          "<td>" + c.score + "/2</td>" +
+          "<td><span class='pill " + pillCls + "'>" + status + "</span></td>" +
+          "<td>" + escapeHtml(c.score === 2 ? "OK" : c.rec) + "</td>";
+        tbody.appendChild(tr);
+      });
+
+      const hash = await sha256Hex(clean);
+      lastPolicyJson = { target: label, index_100: index100, total_score: totalScore, maturity_band: band, red_flags: redFlags, criteria, sha256: hash };
+      lastPolicyMd =
+        "# RGPD / LOPDGDD Privacy Policy Diagnostic: " + label + "\n\n" +
+        "**Maturity Index:** **" + index100 + "/100** (" + totalScore + "/24) — *" + band + "*  \n" +
+        "**Text SHA-256:** `" + hash + "`\n\n" +
+        "## Red Flags (" + redFlags.length + ")\n" +
+        (redFlags.length ? redFlags.map(r => "- ⚠️ " + r).join("\n") : "- None") + "\n\n" +
+        "## 12-Point Rubric\n| Criterion | Score | Action |\n|---|---:|---|\n" +
+        criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n";
+    }
+
+    function downloadPolicyMd() { if (lastPolicyMd) triggerDownload("privacy_diagnostic.md", lastPolicyMd, "text/markdown"); }
+    function downloadPolicyJson() { if (lastPolicyJson) triggerDownload("privacy_diagnostic.json", JSON.stringify(lastPolicyJson, null, 2), "application/json"); }
+
+    // --- TAB 2: CLIENT-SIDE DPIA & LIA TRIAGE ---
+    const DPIA_META = {
+      profiling: { title: "Evaluation, scoring, or profiling", ref: "Art. 35.3.a RGPD / WP248 #1", hint: "Document scoring logic and enable human-in-the-loop review." },
+      automated_decisions: { title: "Automated decisions with legal/significant effect", ref: "Art. 22 & 35.3.a RGPD", hint: "Implement meaningful human intervention (Art. 22.3)." },
+      systematic_monitoring: { title: "Systematic monitoring / CCTV / employee tracking", ref: "Art. 35.3.c RGPD / AEPD 35.4", hint: "Define strict purpose limitation, visible notices, and short retention." },
+      sensitive_data: { title: "Special categories (Art. 9) or criminal data (Art. 10)", ref: "Art. 35.3.b RGPD / LOPDGDD Art. 9", hint: "Apply strict RBAC, encryption, and explicit Art. 9.2 legal basis." },
+      large_scale: { title: "Large-scale data processing", ref: "Art. 35.3.b RGPD / AEPD 35.4", hint: "Enforce data minimization, purge schedules, and DPO oversight." },
+      dataset_matching: { title: "Matching or combining datasets", ref: "EDPB WP248 #6 / AEPD 35.4", hint: "Verify purpose compatibility (Art. 6.4 RGPD) and separate identifiers." },
+      vulnerable_subjects: { title: "Vulnerable data subjects", ref: "EDPB WP248 #7 / LOPDGDD Art. 7", hint: "Verify parental consent (<14 in Spain) and plain-language notices." },
+      innovative_tech: { title: "Innovative technology or AI / biometric systems", ref: "Art. 35.1 RGPD / WP248 #8", hint: "Run privacy-by-design review and disable vendor model training." },
+      international_or_exclusion: { title: "Non-adequate transfers or exclusion from rights/service", ref: "Cap. V RGPD / WP248 #9", hint: "Execute SCCs + Transfer Impact Assessment (TIA) + encryption." }
+    };
+
+    let lastDpiaMd = "";
+    let lastDpiaJson = null;
+
+    function toggleLia() {
+      document.getElementById("lia-box").style.display = document.getElementById("lia-enabled").checked ? "block" : "none";
+    }
+
+    async function evaluateDpiaClient() {
+      const name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
+      const ctrl = document.getElementById("dpia-controller").value.trim() || "Not specified";
+      const codes = Array.from(document.querySelectorAll("#dpia-checks input:checked")).map(i => i.value);
+      const count = codes.length;
+      const explicit35 = (codes.includes("sensitive_data") && codes.includes("large_scale")) || (codes.includes("profiling") && codes.includes("automated_decisions"));
+
+      let verdict, summary, cls;
+      if (count >= 2 || explicit35) {
+        verdict = "MANDATORY";
+        summary = "DPIA / EIPD MANDATORY: " + count + " risk criteria met (threshold: >= 2 under AEPD Art. 35.4 / EDPB WP248). Consult your DPO before processing begins.";
+        cls = "alert alert-fail";
+      } else if (count === 1) {
+        verdict = "RECOMMENDED";
+        summary = "DPIA / EIPD RECOMMENDED (Borderline): 1 risk criterion met. Document proportionality and safeguards.";
+        cls = "alert";
+      } else {
+        verdict = "NOT_REQUIRED";
+        summary = "DPIA / EIPD LIKELY NOT REQUIRED: 0 high-risk triggers met. Maintain your Art. 30 ROPA entry.";
+        cls = "alert alert-pass";
+      }
+
+      let lia = null;
+      let liaBanner = "";
+      if (document.getElementById("lia-enabled").checked) {
+        const p = document.getElementById("lia-purpose").checked;
+        const n = document.getElementById("lia-necessary").checked;
+        const e = document.getElementById("lia-expectation").checked;
+        const m = document.getElementById("lia-mitigated").checked;
+        const o = document.getElementById("lia-optout").checked;
+        const note = document.getElementById("lia-note").value.trim();
+        const score = [p, n, e, m, o].filter(Boolean).length;
+        const lVerdict = (!p || !n) ? "FAIL" : (score >= 4 && m ? "PASS" : "CONDITIONAL");
+        const lCls = lVerdict === "FAIL" ? "alert alert-fail" : (lVerdict === "CONDITIONAL" ? "alert" : "alert alert-pass");
+        liaBanner = "<div class='" + lCls + "'>LIA (Art. 6.1.f): <strong>" + lVerdict + "</strong> (" + score + "/5)</div>";
+        lia = { verdict: lVerdict, score, purpose_clear: p, strictly_necessary: n, reasonable_expectation: e, low_impact_or_mitigated: m, opt_out_available: o, note };
+      }
+
+      const hash = await sha256Hex(JSON.stringify({ name, ctrl, codes, verdict, lia }));
+      lastDpiaJson = { activity_name: name, controller: ctrl, verdict, triggered_codes: codes, lia, evidence_sha256: hash };
+      lastDpiaMd =
+        "# DPIA (EIPD) & LIA Triage Record: " + name + "\n" +
+        "**Controller:** " + ctrl + "  \n**Verdict:** **" + verdict + "**  \n**Evidence SHA-256:** `" + hash + "`\n\n" +
+        "## 1. DPIA Assessment\n" + summary + "\n\n### Triggered Criteria (" + count + ")\n" +
+        (codes.length ? codes.map(c => "- **" + DPIA_META[c].title + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hint).join("\n") : "- None") +
+        (lia ? "\n\n## 2. Legitimate Interest Assessment (Art. 6.1.f)\n- **Verdict:** **" + lia.verdict + "** (" + lia.score + "/5)\n" + (lia.note ? "- **Note:** " + lia.note + "\n" : "") : "\n");
+
+      document.getElementById("dpia-result").innerHTML =
+        "<div class='" + cls + "'>" + escapeHtml(summary) + "</div>" + liaBanner + "<pre>" + escapeHtml(lastDpiaMd) + "</pre>";
+      document.getElementById("btn-dpia-md").style.display = "inline-block";
+      document.getElementById("btn-dpia-json").style.display = "inline-block";
+    }
+
+    function downloadDpiaMd() { if (lastDpiaMd) triggerDownload("dpia_lia_triage.md", lastDpiaMd, "text/markdown"); }
+    function downloadDpiaJson() { if (lastDpiaJson) triggerDownload("dpia_lia_triage.json", JSON.stringify(lastDpiaJson, null, 2), "application/json"); }
+
+    // --- TAB 3: CLIENT-SIDE FIRST-LAYER & ROPA BUILDER ---
+    let lastRopa = null;
+
+    async function generateRopaClient() {
+      const ctrl = document.getElementById("fl-controller").value.trim() || "[Responsable del Tratamiento]";
+      const dpo = document.getElementById("fl-dpo").value.trim();
+      const purp = document.getElementById("fl-purpose").value.trim() || "[Finalidad del Tratamiento]";
+      const basis = document.getElementById("fl-basis").value;
+      const rec = document.getElementById("fl-recipients").value.trim() || "No se cederán datos a terceros, salvo obligación legal.";
+      const transfers = document.getElementById("fl-transfers").value.trim() || "No previstas";
+      const rights = document.getElementById("fl-rights").value.trim() || "[email@empresa.com]";
+      const retention = document.getElementById("fl-retention").value.trim() || "Durante el tiempo estrictamente necesario y plazos legales.";
+      const datacat = document.getElementById("fl-datacat").value.trim() || "Datos identificativos y de contacto";
+      const url = document.getElementById("fl-url").value.trim() || "https://example.com/politica-de-privacidad/";
+
+      const dpoHtml = dpo ? "<br>\n  <strong>Delegado de Protección de Datos (DPO):</strong> " + escapeHtml(dpo) : "";
+      const htmlBlock =
+        '<div class="rgpd-first-layer">\n' +
+        "  <p><strong>Información básica sobre protección de datos:</strong><br>\n" +
+        "  <strong>Responsable:</strong> " + escapeHtml(ctrl) + dpoHtml + "<br>\n" +
+        "  <strong>Finalidad:</strong> " + escapeHtml(purp) + "<br>\n" +
+        "  <strong>Legitimación:</strong> " + escapeHtml(basis) + "<br>\n" +
+        "  <strong>Destinatarios:</strong> " + escapeHtml(rec) + "<br>\n" +
+        "  <strong>Derechos:</strong> Acceder, rectificar y suprimir los datos, así como otros derechos, escribiendo a " + escapeHtml(rights) + ".<br>\n" +
+        '  <strong>Información adicional:</strong> Consulte nuestra <a href="' + escapeHtml(url) + '">Política de Privacidad</a>.</p>\n' +
+        "</div>";
+
+      const hash = await sha256Hex(JSON.stringify({ ctrl, dpo, purp, basis, rec, transfers, rights, retention, datacat, url }));
+      const ropaMd =
+        "# Registro de Actividades de Tratamiento (Art. 30 RGPD / Art. 31 LOPDGDD)\n" +
+        "**Huella SHA-256 (Art. 5.2 RGPD):** `" + hash + "`\n\n" +
+        "| Campo Art. 30 RGPD | Detalle |\n|---|---|\n" +
+        "| **Responsable** | " + ctrl + " |\n" +
+        "| **Contacto DPO** | " + (dpo || "N/A") + " |\n" +
+        "| **Finalidad** | " + purp + " |\n" +
+        "| **Base jurídica** | " + basis + " |\n" +
+        "| **Categorías de datos** | " + datacat + " |\n" +
+        "| **Destinatarios** | " + rec + " |\n" +
+        "| **Transferencias internacionales** | " + transfers + " |\n" +
+        "| **Conservación** | " + retention + " |\n" +
+        "| **Canal de derechos** | " + rights + " |\n" +
+        "| **Política (2.ª capa)** | " + url + " |\n";
+
+      const csvEscape = v => '"' + String(v).replace(/"/g, '""') + '"';
+      const ropaCsv =
+        "controller,dpo,purpose,legal_basis,data_categories,recipients,transfers,retention,rights_contact,policy_url,record_sha256\n" +
+        [ctrl, dpo || "N/A", purp, basis, datacat, rec, transfers, retention, rights, url, hash].map(csvEscape).join(",");
+
+      lastRopa = { htmlBlock, ropaMd, ropaCsv };
+      document.getElementById("fl-output").style.display = "block";
+      document.getElementById("fl-html").textContent = htmlBlock;
+      document.getElementById("fl-ropa").textContent = ropaMd;
+      document.getElementById("btn-ropa-html").style.display = "inline-block";
+      document.getElementById("btn-ropa-md").style.display = "inline-block";
+      document.getElementById("btn-ropa-csv").style.display = "inline-block";
+    }
+
+    function downloadRopaHtml() { if (lastRopa) triggerDownload("first_layer_notice.html", lastRopa.htmlBlock, "text/html"); }
+    function downloadRopaMd() { if (lastRopa) triggerDownload("ropa_art30_entry.md", lastRopa.ropaMd, "text/markdown"); }
+    function downloadRopaCsv() { if (lastRopa) triggerDownload("ropa_art30_entry.csv", lastRopa.ropaCsv, "text/csv"); }
+  </script>
+</body>
+</html>
