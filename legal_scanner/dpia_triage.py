@@ -1,0 +1,311 @@
+"""AEPD / Art. 35 RGPD DPIA (EIPD) & Art. 6.1.f Legitimate Interest (LIA) Triage Engine.
+
+Zero-dependency module for DPOs and compliance teams to evaluate whether a processing
+activity requires a Data Protection Impact Assessment (EIPD) under RGPD Art. 35 and
+AEPD Art. 35.4 criteria, and to document a 3-part Legitimate Interest Assessment (LIA).
+
+Author: Aram Zaldivar Rodriguez
+License: Apache-2.0
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
+
+
+@dataclass(frozen=True)
+class DpiaCriterion:
+    code: str
+    title: str
+    legal_ref: str
+    description: str
+    safeguard_hint: str
+
+
+DPIA_CRITERIA: List[DpiaCriterion] = [
+    DpiaCriterion(
+        code="profiling",
+        title="Evaluation, scoring, or profiling",
+        legal_ref="Art. 35.3.a RGPD / EDPB WP248 #1",
+        description="Systematic and extensive evaluation of personal aspects, profiling, or predictive scoring.",
+        safeguard_hint="Document scoring logic, enable human-in-the-loop review, and provide opt-out/explanation.",
+    ),
+    DpiaCriterion(
+        code="automated_decisions",
+        title="Automated decisions with legal/significant effect",
+        legal_ref="Art. 22 & 35.3.a RGPD / EDPB WP248 #2",
+        description="Automated decision-making producing legal effects or similarly significant impact on individuals.",
+        safeguard_hint="Implement meaningful human intervention (Art. 22.3) and contestation channel.",
+    ),
+    DpiaCriterion(
+        code="systematic_monitoring",
+        title="Systematic monitoring / CCTV / employee tracking",
+        legal_ref="Art. 35.3.c RGPD / AEPD Art. 35.4",
+        description="Systematic monitoring of publicly accessible areas, geolocation, or workplace/employee monitoring.",
+        safeguard_hint="Define strict purpose limitation, visible signage/notices, and short retention windows.",
+    ),
+    DpiaCriterion(
+        code="sensitive_data",
+        title="Special categories (Art. 9) or criminal data (Art. 10)",
+        legal_ref="Art. 35.3.b RGPD / LOPDGDD Art. 9",
+        description="Processing health, biometric, genetic, union, religious, or criminal offense data.",
+        safeguard_hint="Apply strict RBAC, encryption at rest/in transit, and explicit Art. 9.2 legal exception.",
+    ),
+    DpiaCriterion(
+        code="large_scale",
+        title="Large-scale data processing",
+        legal_ref="Art. 35.3.b RGPD / AEPD Art. 35.4",
+        description="High volume of data subjects, wide geographical scope, or long-duration continuous processing.",
+        safeguard_hint="Enforce data minimization, periodic purge schedules, and DPO oversight.",
+    ),
+    DpiaCriterion(
+        code="dataset_matching",
+        title="Matching or combining datasets",
+        legal_ref="EDPB WP248 #6 / AEPD Art. 35.4",
+        description="Combining datasets from different sources or purposes beyond the subject's original expectation.",
+        safeguard_hint="Separate identifiers where possible and verify purpose compatibility (Art. 6.4 RGPD).",
+    ),
+    DpiaCriterion(
+        code="vulnerable_subjects",
+        title="Vulnerable data subjects",
+        legal_ref="EDPB WP248 #7 / LOPDGDD Art. 7 (minors <14)",
+        description="Processing data of minors, patients, elderly, employees, or individuals with power imbalance.",
+        safeguard_hint="Use age-verification/parental consent (<14 in Spain) and clear plain-language notices.",
+    ),
+    DpiaCriterion(
+        code="innovative_tech",
+        title="Innovative technology or AI / biometric systems",
+        legal_ref="Art. 35.1 RGPD / EDPB WP248 #8 / AEPD Art. 35.4",
+        description="Use of new technologies, AI/LLM workflows, IoT, or biometrics with uncertain privacy impact.",
+        safeguard_hint="Run pre-deployment privacy-by-design review, disable vendor model training, and test accuracy.",
+    ),
+    DpiaCriterion(
+        code="international_or_exclusion",
+        title="Non-adequate transfers or exclusion from rights/services",
+        legal_ref="Cap. V RGPD / EDPB WP248 #9",
+        description="Transfers outside EEA without adequacy decision, or processing that blocks access to a service/right.",
+        safeguard_hint="Execute SCCs + Transfer Impact Assessment (TIA) and supplementary encryption measures.",
+    ),
+]
+
+CRITERIA_BY_CODE: Dict[str, DpiaCriterion] = {c.code: c for c in DPIA_CRITERIA}
+
+
+@dataclass
+class LiaAssessment:
+    purpose_clear: bool
+    strictly_necessary: bool
+    reasonable_expectation: bool
+    low_impact_or_mitigated: bool
+    opt_out_available: bool
+    justification_note: str = ""
+    verdict: str = ""
+    score: int = 0
+    recommendations: List[str] = field(default_factory=list)
+
+
+@dataclass
+class DpiaTriageReport:
+    activity_name: str
+    controller: str
+    evaluated_at_utc: str
+    triggered_codes: List[str]
+    triggered_criteria: List[dict]
+    verdict: str  # "MANDATORY" | "RECOMMENDED" | "NOT_REQUIRED"
+    verdict_summary: str
+    legal_citations: List[str]
+    safeguards: List[str]
+    art36_consultation_note: str
+    lia: Optional[LiaAssessment] = None
+    evidence_sha256: str = ""
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        return d
+
+
+def evaluate_lia(
+    purpose_clear: bool,
+    strictly_necessary: bool,
+    reasonable_expectation: bool,
+    low_impact_or_mitigated: bool,
+    opt_out_available: bool,
+    justification_note: str = "",
+) -> LiaAssessment:
+    """Evaluate 3-part Legitimate Interest Assessment (Art. 6.1.f RGPD)."""
+    score = sum(
+        [
+            purpose_clear,
+            strictly_necessary,
+            reasonable_expectation,
+            low_impact_or_mitigated,
+            opt_out_available,
+        ]
+    )
+    recs: List[str] = []
+    if not purpose_clear:
+        recs.append("Define a specific, real, and lawful legitimate interest before starting processing.")
+    if not strictly_necessary:
+        recs.append("If a less intrusive alternative achieves the same goal, Art. 6.1.f cannot be relied upon.")
+    if not reasonable_expectation:
+        recs.append("Improve Art. 13 transparency notices; subjects would not reasonably expect this processing.")
+    if not low_impact_or_mitigated:
+        recs.append("Add technical/organizational safeguards (pseudonymization, short retention) to reduce impact.")
+    if not opt_out_available:
+        recs.append("Provide an unconditional, easy Art. 21 right-to-object mechanism.")
+
+    if not purpose_clear or not strictly_necessary:
+        verdict = "FAIL"
+    elif score >= 4 and low_impact_or_mitigated:
+        verdict = "PASS"
+    else:
+        verdict = "CONDITIONAL"
+
+    return LiaAssessment(
+        purpose_clear=purpose_clear,
+        strictly_necessary=strictly_necessary,
+        reasonable_expectation=reasonable_expectation,
+        low_impact_or_mitigated=low_impact_or_mitigated,
+        opt_out_available=opt_out_available,
+        justification_note=justification_note.strip(),
+        verdict=verdict,
+        score=score,
+        recommendations=recs,
+    )
+
+
+def evaluate_dpia_triage(
+    activity_name: str,
+    triggered_codes: List[str],
+    controller: str = "",
+    lia: Optional[LiaAssessment] = None,
+) -> DpiaTriageReport:
+    """Evaluate whether an EIPD/DPIA is mandatory under RGPD Art. 35 & AEPD Art. 35.4."""
+    clean_codes = []
+    for code in triggered_codes:
+        c = code.strip()
+        if c in CRITERIA_BY_CODE and c not in clean_codes:
+            clean_codes.append(c)
+
+    triggered = [CRITERIA_BY_CODE[c] for c in clean_codes]
+    count = len(triggered)
+
+    # Explicit Art. 35.3 triggers (large_scale + sensitive_data, or automated_decisions, or systematic_monitoring at scale)
+    explicit_art35_3 = (
+        ("sensitive_data" in clean_codes and "large_scale" in clean_codes)
+        or ("profiling" in clean_codes and "automated_decisions" in clean_codes)
+    )
+
+    if count >= 2 or explicit_art35_3:
+        verdict = "MANDATORY"
+        verdict_summary = (
+            f"DPIA / EIPD MANDATORY: {count} risk criteria met (threshold: >= 2 under AEPD Art. 35.4 / EDPB WP248). "
+            "Consult your DPO (Art. 35.2 RGPD) and document the full EIPD before processing begins."
+        )
+    elif count == 1:
+        verdict = "RECOMMENDED"
+        verdict_summary = (
+            "DPIA / EIPD RECOMMENDED (Borderline): 1 risk criterion met. "
+            "Document proportionality, necessity, and safeguards; escalate to full EIPD if scope expands."
+        )
+    else:
+        verdict = "NOT_REQUIRED"
+        verdict_summary = (
+            "DPIA / EIPD LIKELY NOT REQUIRED: 0 high-risk triggers met. "
+            "Maintain the processing activity in your Art. 30 ROPA and review if purposes or technology change."
+        )
+
+    citations = sorted({c.legal_ref for c in triggered})
+    if not citations:
+        citations = ["Art. 35.1 RGPD", "Art. 30 RGPD (ROPA)"]
+
+    safeguards = [c.safeguard_hint for c in triggered]
+    if not safeguards:
+        safeguards = ["Maintain Art. 13 transparency notice, minimization, and standard Art. 32 security measures."]
+
+    art36_note = (
+        "If residual risk remains HIGH after applying safeguards, prior consultation with the AEPD "
+        "(Art. 36 RGPD) is required before starting processing."
+        if verdict == "MANDATORY"
+        else "Art. 36 prior consultation not triggered unless residual risk is later assessed as high."
+    )
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    payload_for_hash = {
+        "activity_name": activity_name.strip() or "Unnamed Activity",
+        "controller": controller.strip(),
+        "triggered_codes": clean_codes,
+        "verdict": verdict,
+        "lia": asdict(lia) if lia else None,
+    }
+    evidence_sha256 = hashlib.sha256(
+        json.dumps(payload_for_hash, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+    return DpiaTriageReport(
+        activity_name=activity_name.strip() or "Unnamed Processing Activity",
+        controller=controller.strip() or "Not specified",
+        evaluated_at_utc=now,
+        triggered_codes=clean_codes,
+        triggered_criteria=[asdict(c) for c in triggered],
+        verdict=verdict,
+        verdict_summary=verdict_summary,
+        legal_citations=citations,
+        safeguards=safeguards,
+        art36_consultation_note=art36_note,
+        lia=lia,
+        evidence_sha256=evidence_sha256,
+    )
+
+
+def format_dpia_markdown(report: DpiaTriageReport) -> str:
+    lines = [
+        f"# DPIA (EIPD) & LIA Triage Record: {report.activity_name}",
+        f"**Controller:** {report.controller}  ",
+        f"**Date (UTC):** {report.evaluated_at_utc}  ",
+        f"**Verdict:** **{report.verdict}**  ",
+        f"**Evidence SHA-256 (Art. 5.2 RGPD):** `{report.evidence_sha256}`",
+        "",
+        "## 1. DPIA (Art. 35 RGPD / AEPD Art. 35.4) Assessment",
+        report.verdict_summary,
+        "",
+        f"### Triggered Risk Criteria ({len(report.triggered_criteria)})",
+    ]
+    if report.triggered_criteria:
+        for c in report.triggered_criteria:
+            lines.append(f"- **{c['title']}** (`{c['legal_ref']}`): {c['description']}")
+    else:
+        lines.append("- None")
+
+    lines.extend(["", "### Recommended Safeguards"])
+    for s in report.safeguards:
+        lines.append(f"- {s}")
+
+    lines.extend(["", "### Prior Consultation (Art. 36 RGPD)", f"- {report.art36_consultation_note}"])
+
+    if report.lia is not None:
+        lines.extend(
+            [
+                "",
+                "## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)",
+                f"- **Verdict:** **{report.lia.verdict}** (Score: {report.lia.score}/5)",
+                f"- **Clear & Lawful Purpose:** {'Yes' if report.lia.purpose_clear else 'No'}",
+                f"- **Strictly Necessary (Least Intrusive):** {'Yes' if report.lia.strictly_necessary else 'No'}",
+                f"- **Reasonable Expectation of Data Subject:** {'Yes' if report.lia.reasonable_expectation else 'No'}",
+                f"- **Low Impact / Safeguards Applied:** {'Yes' if report.lia.low_impact_or_mitigated else 'No'}",
+                f"- **Easy Opt-Out (Art. 21):** {'Yes' if report.lia.opt_out_available else 'No'}",
+            ]
+        )
+        if report.lia.justification_note:
+            lines.append(f"- **Justification Note:** {report.lia.justification_note}")
+        if report.lia.recommendations:
+            lines.append("- **Required LIA Actions:**")
+            for r in report.lia.recommendations:
+                lines.append(f"  - {r}")
+
+    lines.append("")
+    return "\n".join(lines)

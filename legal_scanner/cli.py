@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Dict
 
+from .dpia_triage import DPIA_CRITERIA, evaluate_dpia_triage, format_dpia_markdown
 from .infra_audit import run_infra_audit
 from .report import format_markdown_report, format_terminal_report
 from .rubric import cross_check_policy_vs_infra, evaluate_policy_text
@@ -198,6 +199,23 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dpia(args: argparse.Namespace) -> int:
+    codes = [c.strip() for c in (args.triggers or "").split(",") if c.strip()]
+    report = evaluate_dpia_triage(
+        activity_name=args.activity,
+        triggered_codes=codes,
+        controller=args.controller or "",
+    )
+    md = format_dpia_markdown(report)
+    if args.md_out:
+        Path(args.md_out).write_text(md, encoding="utf-8")
+    if args.json:
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(md)
+    return 0
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     serve_ui(host=args.host, port=args.port, open_browser=args.open)
     return 0
@@ -247,6 +265,15 @@ def main(argv: list[str] | None = None) -> int:
     p_bench.add_argument("capturas_dir", help="Directory containing *.txt policy captures")
     p_bench.add_argument("--truth", help="Path to ground-truth CSV (columns: entidad, indice)")
     p_bench.set_defaults(func=cmd_benchmark)
+
+    valid_codes = ", ".join(c.code for c in DPIA_CRITERIA)
+    p_dpia = sub.add_parser("dpia", help="Run Art. 35 RGPD / AEPD Art. 35.4 DPIA (EIPD) triage")
+    p_dpia.add_argument("activity", help="Name of the processing activity")
+    p_dpia.add_argument("--controller", help="Data controller name")
+    p_dpia.add_argument("--triggers", default="", help=f"Comma-separated criteria codes: {valid_codes}")
+    p_dpia.add_argument("--json", action="store_true", help="Output JSON")
+    p_dpia.add_argument("--md-out", help="Write Markdown DPIA triage record to path")
+    p_dpia.set_defaults(func=cmd_dpia)
 
     p_ui = sub.add_parser("ui", help="Launch the interactive Web UI (Scanner + DPIA Triage + First-Layer Builder)")
     p_ui.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")

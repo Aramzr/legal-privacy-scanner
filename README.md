@@ -68,6 +68,9 @@ python3 -m legal_scanner file samples/sample_portal_privacidad.txt --url https:/
 
 # 4. Benchmark a directory of captured policies against a manual ground-truth CSV
 python3 -m legal_scanner benchmark ./captures --truth ./ground_truth.csv
+
+# 5. Run Art. 35 RGPD / AEPD Art. 35.4 DPIA (EIPD) triage from the CLI
+python3 -m legal_scanner dpia "Customer Portal" --controller "Ejemplo S.L." --triggers profiling,innovative_tech --md-out dpia_record.md
 ```
 
 ---
@@ -79,17 +82,19 @@ legal-privacy-scanner/
 ├── legal_scanner/
 │   ├── __init__.py
 │   ├── __main__.py
-│   ├── cli.py           # Subcommands: scan, file, deep-audit, benchmark, ui
+│   ├── cli.py           # Subcommands: scan, file, deep-audit, benchmark, dpia, ui
 │   ├── tech_audit.py    # Live HTTP, security headers, cookies, trackers & CMP inspector
 │   ├── infra_audit.py   # Passive DNS, TLS, RDAP, Certificate Transparency & vendor fingerprinting
 │   ├── rubric.py        # 12-point RGPD/LOPDGDD rubric, red-flag detector & infra cross-check
+│   ├── dpia_triage.py   # Art. 35 RGPD / AEPD Art. 35.4 DPIA & Art. 6.1.f LIA triage engine
 │   ├── report.py        # Terminal and Markdown diagnostic report generator
-│   └── web_ui.py        # Zero-dependency Web UI (Scanner + DPIA Triage + First-Layer Builder)
+│   └── web_ui.py        # Zero-dependency Web UI (Scanner + DPIA/LIA Triage + First-Layer Builder)
 ├── samples/
 │   └── sample_portal_privacidad.txt
 ├── tests/
 │   ├── test_rubric.py
 │   ├── test_deep_audit.py
+│   ├── test_dpia_triage.py
 │   └── test_web_ui.py
 ├── pyproject.toml
 ├── LICENSE

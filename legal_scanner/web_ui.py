@@ -12,6 +12,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict
 
+from .dpia_triage import evaluate_dpia_triage, evaluate_lia, format_dpia_markdown
 from .infra_audit import run_infra_audit
 from .report import format_markdown_report
 from .rubric import cross_check_policy_vs_infra, evaluate_policy_text
@@ -333,27 +334,59 @@ HTML_APP = r"""<!DOCTYPE html>
       </div>
     </section>
 
-    <!-- TAB 2: DPIA WIZARD -->
+    <!-- TAB 2: DPIA & LIA WIZARD -->
     <section id="tab-dpia" class="panel">
       <div class="card">
-        <h2>AEPD / Art. 35 RGPD DPIA (EIPD) Triage Wizard</h2>
+        <h2>AEPD / Art. 35 RGPD DPIA (EIPD) &amp; Art. 6.1.f LIA Triage Wizard</h2>
         <p style="color:var(--muted);font-size:0.9rem;margin-top:0;">
-          Check all conditions that apply to your processing activity. Under AEPD Art. 35.4 criteria, meeting <strong>2 or more</strong> triggers usually requires a formal DPIA.
+          Select all risk criteria that apply. Under AEPD Art. 35.4 / EDPB WP248, meeting <strong>2 or more</strong> triggers requires a formal DPIA.
         </p>
-        <label for="dpia-name">Processing Activity Name</label>
-        <input id="dpia-name" type="text" placeholder="e.g. Customer Portal &amp; AI Support Triage" style="margin-bottom:0.9rem;" />
-        <div class="grid-2" id="dpia-checks">
-          <label class="checkbox-inline"><input type="checkbox" value="Systematic evaluation, profiling, or automated scoring (Art. 35.3.a)" /> Profiling / automated scoring</label>
-          <label class="checkbox-inline"><input type="checkbox" value="Special categories of data (Art. 9) or criminal data (Art. 10) at scale" /> Health, biometric, or Art. 9 sensitive data</label>
-          <label class="checkbox-inline"><input type="checkbox" value="Systematic monitoring of publicly accessible areas or employees" /> Systematic monitoring / CCTV / employee tracking</label>
-          <label class="checkbox-inline"><input type="checkbox" value="Vulnerable data subjects (minors, patients, elderly, employees)" /> Vulnerable subjects (minors, patients, employees)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="Innovative technology or AI/LLM processing with personal data" /> New technology / AI / LLM processing</label>
-          <label class="checkbox-inline"><input type="checkbox" value="Large-scale processing or combining/matching datasets across sources" /> Large-scale data or dataset combination</label>
-          <label class="checkbox-inline"><input type="checkbox" value="International transfers outside EEA without adequacy decision" /> Non-adequate international data transfers</label>
-          <label class="checkbox-inline"><input type="checkbox" value="Data processing that prevents subjects from exercising a right or service" /> Exclusion / denial of service or rights</label>
+        <div class="grid-2" style="margin-bottom:0.9rem;">
+          <div>
+            <label for="dpia-name">Processing Activity Name</label>
+            <input id="dpia-name" type="text" placeholder="e.g. Customer Portal &amp; Automated Triage" />
+          </div>
+          <div>
+            <label for="dpia-controller">Data Controller (Responsable)</label>
+            <input id="dpia-controller" type="text" placeholder="e.g. Acme Legal S.L." />
+          </div>
         </div>
+        <div class="grid-2" id="dpia-checks">
+          <label class="checkbox-inline"><input type="checkbox" value="profiling" /> Evaluation, scoring, or profiling (Art. 35.3.a)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="automated_decisions" /> Automated decisions with legal/significant effect (Art. 22)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="systematic_monitoring" /> Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="sensitive_data" /> Special categories (Art. 9) or criminal data (Art. 10)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="large_scale" /> Large-scale data processing</label>
+          <label class="checkbox-inline"><input type="checkbox" value="dataset_matching" /> Matching or combining datasets across sources</label>
+          <label class="checkbox-inline"><input type="checkbox" value="vulnerable_subjects" /> Vulnerable subjects (minors &lt;14, patients, employees)</label>
+          <label class="checkbox-inline"><input type="checkbox" value="innovative_tech" /> Innovative technology, AI, or biometrics</label>
+          <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> Non-adequate transfers (Cap. V) or denial of rights/service</label>
+        </div>
+
+        <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border);">
+          <label class="checkbox-inline" style="margin-bottom:0.6rem;">
+            <input id="lia-enabled" type="checkbox" onchange="toggleLia()" />
+            <strong>Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderaci&oacute;n)</strong>
+          </label>
+          <div id="lia-box" style="display:none;">
+            <div class="grid-2">
+              <label class="checkbox-inline"><input id="lia-purpose" type="checkbox" checked /> Clear, real &amp; lawful legitimate interest</label>
+              <label class="checkbox-inline"><input id="lia-necessary" type="checkbox" checked /> Strictly necessary (no less intrusive way)</label>
+              <label class="checkbox-inline"><input id="lia-expectation" type="checkbox" /> Subject would reasonably expect this processing</label>
+              <label class="checkbox-inline"><input id="lia-mitigated" type="checkbox" /> Low impact or strong safeguards applied</label>
+              <label class="checkbox-inline"><input id="lia-optout" type="checkbox" checked /> Easy Art. 21 right-to-object / opt-out available</label>
+            </div>
+            <div style="margin-top:0.6rem;">
+              <label for="lia-note">LIA Justification Note (Optional)</label>
+              <input id="lia-note" type="text" placeholder="e.g. B2B existing client communications with 1-click unsubscribe" />
+            </div>
+          </div>
+        </div>
+
         <div class="row">
-          <button class="btn" onclick="evaluateDpia()">Run DPIA Triage</button>
+          <button id="btn-dpia" class="btn" onclick="evaluateDpia()">Run DPIA &amp; LIA Triage</button>
+          <button id="btn-dpia-md" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaMarkdown()">Download Record (.md)</button>
+          <button id="btn-dpia-json" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaJson()">Download JSON (.json)</button>
         </div>
         <div id="dpia-result" style="margin-top:1rem;"></div>
       </div>
@@ -546,25 +579,70 @@ HTML_APP = r"""<!DOCTYPE html>
       a.click();
     }
 
-    function evaluateDpia() {
-      const name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
-      const checked = Array.from(document.querySelectorAll("#dpia-checks input:checked")).map(i => i.value);
-      const count = checked.length;
-      let verdict, cls;
-      if (count >= 2) {
-        verdict = "DPIA MANDATORY (Art. 35 RGPD / AEPD Art. 35.4): " + count + " high-risk triggers met.";
-        cls = "alert alert-fail";
-      } else if (count === 1) {
-        verdict = "DPIA RECOMMENDED / BORDERLINE: 1 risk trigger met. Document necessity & proportionality.";
-        cls = "alert";
-      } else {
-        verdict = "DPIA LIKELY NOT REQUIRED: 0 high-risk triggers selected. Keep ROPA entry updated.";
-        cls = "alert alert-pass";
+    let lastDpiaPayload = null;
+    let lastDpiaMarkdown = "";
+
+    function toggleLia() {
+      document.getElementById("lia-box").style.display =
+        document.getElementById("lia-enabled").checked ? "block" : "none";
+    }
+
+    async function evaluateDpia() {
+      const activity_name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
+      const controller = document.getElementById("dpia-controller").value.trim();
+      const triggers = Array.from(document.querySelectorAll("#dpia-checks input:checked")).map(i => i.value);
+      const liaEnabled = document.getElementById("lia-enabled").checked;
+      const lia = liaEnabled ? {
+        purpose_clear: document.getElementById("lia-purpose").checked,
+        strictly_necessary: document.getElementById("lia-necessary").checked,
+        reasonable_expectation: document.getElementById("lia-expectation").checked,
+        low_impact_or_mitigated: document.getElementById("lia-mitigated").checked,
+        opt_out_available: document.getElementById("lia-optout").checked,
+        justification_note: document.getElementById("lia-note").value.trim()
+      } : null;
+
+      const btn = document.getElementById("btn-dpia");
+      btn.disabled = true;
+      btn.textContent = "Evaluating...";
+      try {
+        const res = await fetch("/api/dpia", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ activity_name, controller, triggers, lia })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "DPIA evaluation failed");
+        lastDpiaPayload = data;
+        lastDpiaMarkdown = data.markdown || "";
+        const r = data.report;
+        const cls = r.verdict === "MANDATORY" ? "alert alert-fail" : (r.verdict === "RECOMMENDED" ? "alert" : "alert alert-pass");
+        let liaBanner = "";
+        if (r.lia) {
+          const liaCls = r.lia.verdict === "FAIL" ? "alert alert-fail" : (r.lia.verdict === "CONDITIONAL" ? "alert" : "alert alert-pass");
+          liaBanner = "<div class='" + liaCls + "'>LIA (Art. 6.1.f): <strong>" + escapeHtml(r.lia.verdict) + "</strong> (" + r.lia.score + "/5)</div>";
+        }
+        document.getElementById("dpia-result").innerHTML =
+          "<div class='" + cls + "'>" + escapeHtml(r.verdict_summary) + "</div>" +
+          liaBanner +
+          "<pre>" + escapeHtml(lastDpiaMarkdown) + "</pre>";
+        document.getElementById("btn-dpia-md").style.display = "inline-block";
+        document.getElementById("btn-dpia-json").style.display = "inline-block";
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run DPIA & LIA Triage";
       }
-      const md = "# DPIA Triage Record: " + name + "\n\n**Verdict:** " + verdict + "\n\n**Triggers (" + count + "):**\n" +
-        (checked.length ? checked.map(c => "- " + c).join("\n") : "- None");
-      const out = document.getElementById("dpia-result");
-      out.innerHTML = "<div class='" + cls + "'>" + escapeHtml(verdict) + "</div><pre>" + escapeHtml(md) + "</pre>";
+    }
+
+    function downloadDpiaMarkdown() {
+      if (!lastDpiaMarkdown) return;
+      triggerDownload("dpia_lia_triage.md", lastDpiaMarkdown, "text/markdown");
+    }
+
+    function downloadDpiaJson() {
+      if (!lastDpiaPayload) return;
+      triggerDownload("dpia_lia_triage.json", JSON.stringify(lastDpiaPayload, null, 2), "application/json");
     }
 
     function generateFirstLayer() {
@@ -692,6 +770,39 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
                     "rubric": rubric.to_dict() if rubric else None,
                     "cross_check": xc.to_dict() if xc else None,
                     "markdown": md,
+                },
+            )
+            return
+
+        if self.path == "/api/dpia":
+            activity_name = str(body.get("activity_name") or "").strip() or "Unnamed Processing Activity"
+            controller = str(body.get("controller") or "").strip()
+            triggers = body.get("triggers") or []
+            if not isinstance(triggers, list):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Field 'triggers' must be a list"})
+                return
+            lia_raw = body.get("lia")
+            lia_obj = None
+            if isinstance(lia_raw, dict):
+                lia_obj = evaluate_lia(
+                    purpose_clear=bool(lia_raw.get("purpose_clear", False)),
+                    strictly_necessary=bool(lia_raw.get("strictly_necessary", False)),
+                    reasonable_expectation=bool(lia_raw.get("reasonable_expectation", False)),
+                    low_impact_or_mitigated=bool(lia_raw.get("low_impact_or_mitigated", False)),
+                    opt_out_available=bool(lia_raw.get("opt_out_available", False)),
+                    justification_note=str(lia_raw.get("justification_note") or ""),
+                )
+            report = evaluate_dpia_triage(
+                activity_name=activity_name,
+                triggered_codes=[str(t) for t in triggers],
+                controller=controller,
+                lia=lia_obj,
+            )
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "report": report.to_dict(),
+                    "markdown": format_dpia_markdown(report),
                 },
             )
             return

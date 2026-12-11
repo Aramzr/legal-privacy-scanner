@@ -68,6 +68,32 @@ class TestWebUI(unittest.TestCase):
             urllib.request.urlopen(req)
         self.assertEqual(ctx.exception.code, 400)
 
+    def test_dpia_endpoint_with_lia(self) -> None:
+        payload = json.dumps({
+            "activity_name": "Customer Scoring",
+            "controller": "Ejemplo S.L.",
+            "triggers": ["profiling", "large_scale"],
+            "lia": {
+                "purpose_clear": True,
+                "strictly_necessary": True,
+                "reasonable_expectation": True,
+                "low_impact_or_mitigated": True,
+                "opt_out_available": True,
+            },
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            self._url("/api/dpia"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as resp:
+            self.assertEqual(resp.status, 200)
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertEqual(data["report"]["verdict"], "MANDATORY")
+            self.assertEqual(data["report"]["lia"]["verdict"], "PASS")
+            self.assertIn("DPIA (EIPD) & LIA Triage Record", data["markdown"])
+
 
 if __name__ == "__main__":
     unittest.main()
