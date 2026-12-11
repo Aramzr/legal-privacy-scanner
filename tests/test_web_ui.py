@@ -32,6 +32,7 @@ class TestWebUI(unittest.TestCase):
             self.assertIn("Legal Privacy Scanner", html)
             self.assertIn("DPIA (EIPD) Triage Wizard", html)
             self.assertIn("First-Layer &amp; ROPA Builder", html)
+            self.assertIn("4. Help &amp; Guide", html)
 
     def test_health_endpoint(self) -> None:
         with urllib.request.urlopen(self._url("/health")) as resp:

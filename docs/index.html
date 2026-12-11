@@ -247,6 +247,7 @@
       <button class="tab-btn active" data-i18n="tab1" onclick="switchTab('scanner', this)">1. Privacy Policy Evaluator</button>
       <button class="tab-btn" data-i18n="tab2" onclick="switchTab('dpia', this)">2. DPIA (EIPD) &amp; LIA Triage</button>
       <button class="tab-btn" data-i18n="tab3" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
+      <button class="tab-btn" data-i18n="tab4" onclick="switchTab('help', this)">4. Help &amp; Guide</button>
     </div>
 
     <!-- TAB 1: CLIENT-SIDE POLICY EVALUATOR -->
@@ -424,6 +425,171 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 4: DETAILED HELP & GUIDE -->
+    <section id="tab-help" class="panel">
+      <div id="help-en">
+        <div class="card">
+          <h2>Complete User Guide — Legal Privacy Scanner &amp; DPO Toolkit</h2>
+          <p style="color:var(--muted);margin-top:0;">
+            This toolkit helps Data Protection Officers (DPOs), compliance teams, and website owners audit privacy policies, evaluate DPIA obligations, and generate Art. 13/30 GDPR (RGPD) &amp; Spanish LOPDGDD documentation.
+          </p>
+          <div class="grid-2">
+            <div class="alert alert-pass" style="margin:0;">
+              <strong>Browser Edition (This Page)</strong><br>
+              Runs <strong>100% locally in your browser</strong>. Paste policy text, run DPIA/LIA triage, and generate First-Layer/ROPA records without installing anything.
+            </div>
+            <div class="alert" style="margin:0;">
+              <strong>Full Local Python Edition (<code>legal-scanner ui</code>)</strong><br>
+              Adds live URL fetching, HTTP security headers, pre-consent cookies, tracker/CMP detection, and passive DNS/TLS/RDAP/Certificate Transparency cross-checks.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>1. Privacy Policy Evaluator (12-Point Art. 13 RGPD / LOPDGDD Rubric)</h2>
+          <p>Scores any privacy policy from <strong>0 to 24 points</strong> (normalized to a <strong>0–100 Maturity Index</strong>):</p>
+          <ul style="padding-left:1.2rem;margin:0.4rem 0 0.8rem;">
+            <li><strong>80–100 (High Maturity):</strong> Solid documentary compliance; verify technical cookies/DNS alignment.</li>
+            <li><strong>50–79 (Medium Maturity):</strong> Core structure present, but missing specific periods, DPO/Art. 28 details, or Cap. V transfer safeguards.</li>
+            <li><strong>0–49 (High Risk):</strong> Critical omissions or severe red flags requiring immediate remediation.</li>
+          </ul>
+          <h3 style="font-size:0.95rem;">What the 12 Criteria Check (C1–C12)</h3>
+          <table>
+            <thead><tr><th>Code</th><th>Criterion</th><th>What Earns Full Marks (2/2)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>C1</strong></td><td>Controller &amp; Contact</td><td>Legal entity, NIF/CIF/EIN, postal address, and privacy contact email.</td></tr>
+              <tr><td><strong>C2</strong></td><td>DPO (DPD)</td><td>Explicit DPO designation and contact email (or Art. 37 clarification).</td></tr>
+              <tr><td><strong>C3</strong></td><td>Purposes</td><td>Distinct purposes listed clearly (inquiries, contracts, billing, marketing, HR).</td></tr>
+              <tr><td><strong>C4</strong></td><td>Legal Basis (Art. 6)</td><td>Explicit mapping to Art. 6.1.a/b/c/f RGPD.</td></tr>
+              <tr><td><strong>C5</strong></td><td>Data Categories</td><td>Identifying, financial, or Art. 9 special categories specified.</td></tr>
+              <tr><td><strong>C6</strong></td><td>Recipients &amp; Art. 28</td><td>Processor categories and Art. 28 DPA governance disclosed.</td></tr>
+              <tr><td><strong>C7</strong></td><td>Intl. Transfers (Cap. V)</td><td>EU-US Data Privacy Framework (DPF), SCCs, or adequacy decisions stated.</td></tr>
+              <tr><td><strong>C8</strong></td><td>Retention Periods</td><td>Concrete retention timeframes (e.g. 4y tax, 5y civil)—excludes minor-age clauses (13/14/18y).</td></tr>
+              <tr><td><strong>C9</strong></td><td>Rights &amp; AEPD</td><td>ARSULIPO rights (access, rectification, erasure, objection, restriction, portability) + AEPD complaint right.</td></tr>
+              <tr><td><strong>C10</strong></td><td>Security (Art. 32)</td><td>Technical &amp; organizational safeguards (encryption, TLS, access control).</td></tr>
+              <tr><td><strong>C11</strong></td><td>Current Law</td><td>Cites both <strong>RGPD (EU) 2016/679</strong> and <strong>LOPDGDD 3/2018</strong>.</td></tr>
+              <tr><td><strong>C12</strong></td><td>Coherence &amp; Red Flags</td><td>Zero red flags: no empty fields, no <code>[placeholders]</code>, no repealed <code>LOPD 15/1999</code>, no DNI photocopy demand, and no browsewrap acceptance.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>2. DPIA (EIPD) &amp; Legitimate Interest (LIA) Triage Wizard</h2>
+          <p>Evaluates <strong>Art. 35 RGPD</strong> and the <strong>Spanish AEPD Art. 35.4 mandatory DPIA list</strong>:</p>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>MANDATORY (&ge; 2 criteria or explicit Art. 35.3 trigger):</strong> You must complete a full EIPD/DPIA and consult your DPO (Art. 35.2) before starting processing. If residual risk remains high, Art. 36 prior consultation with the AEPD is required.</li>
+            <li><strong>RECOMMENDED (1 criterion):</strong> Borderline case—document necessity, proportionality, and safeguards.</li>
+            <li><strong>NOT REQUIRED (0 criteria):</strong> Maintain the activity in your Art. 30 ROPA and review if scope changes.</li>
+            <li><strong>Optional LIA (Art. 6.1.f):</strong> Documents the 3-part balancing test (<em>Purpose, Necessity, Balancing + Art. 21 Opt-Out</em>) and exports a SHA-256 hashed Markdown/JSON audit record.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>3. Art. 13 First-Layer (Primera Capa) &amp; Art. 30 ROPA Builder</h2>
+          <p>Implements the <strong>AEPD 2-layer transparency model</strong>:</p>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>First-Layer HTML:</strong> Place this compact table/notice directly beneath web contact, newsletter, or checkout forms, linking to your full 2nd-layer Privacy Policy.</li>
+            <li><strong>Art. 30 ROPA / RAT:</strong> Generates a standardized Markdown table and CSV row (with a SHA-256 record hash) ready to append to your corporate <em>Registro de Actividades de Tratamiento</em>.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>4. Local CLI &amp; Live Infra Audit Reference</h2>
+          <pre># Install &amp; launch full local Web UI (with live URL, DNS/TLS, RDAP &amp; vendor cross-check)
+pip install git+https://github.com/Aramzr/legal-privacy-scanner.git
+legal-scanner ui --open
+
+# Deep forensic audit (Passive DNS/TLS/RDAP/CT + 12-point rubric + undisclosed vendors)
+python3 -m legal_scanner deep-audit example.com --policy policy.txt --md-out audit.md
+
+# CLI DPIA triage &amp; ROPA generation
+python3 -m legal_scanner dpia "Customer Portal" --triggers profiling,innovative_tech --md-out dpia.md
+python3 -m legal_scanner ropa --controller "Acme S.L." --purpose "Contact form" --csv-out ropa.csv</pre>
+        </div>
+      </div>
+
+      <div id="help-es" style="display:none;">
+        <div class="card">
+          <h2>Guía Completa de Uso — Legal Privacy Scanner &amp; Kit para DPD/DPO</h2>
+          <p style="color:var(--muted);margin-top:0;">
+            Esta suite ayuda a Delegados de Protección de Datos (DPD/DPO), equipos de cumplimiento y empresas a auditar políticas de privacidad, evaluar la obligatoriedad de una EIPD y generar documentación Art. 13/30 RGPD y LOPDGDD.
+          </p>
+          <div class="grid-2">
+            <div class="alert alert-pass" style="margin:0;">
+              <strong>Edición en Navegador (Esta Página)</strong><br>
+              Se ejecuta <strong>100% en tu navegador</strong>. Evalúa textos, realiza triajes EIPD/LIA y genera Primera Capa y RAT sin instalar nada.
+            </div>
+            <div class="alert" style="margin:0;">
+              <strong>Edición Local Completa en Python (<code>legal-scanner ui</code>)</strong><br>
+              Añade escaneo de URLs en vivo, cabeceras de seguridad HTTP, cookies previas al consentimiento, trackers/CMP y cruce forense pasivo DNS/TLS/RDAP/CT.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>1. Evaluador de Política de Privacidad (Rúbrica 12 Puntos Art. 13 RGPD / LOPDGDD)</h2>
+          <p>Puntúa cualquier política de <strong>0 a 24 puntos</strong> (normalizado a un <strong>Índice de Madurez 0–100</strong>):</p>
+          <ul style="padding-left:1.2rem;margin:0.4rem 0 0.8rem;">
+            <li><strong>80–100 (Alta madurez):</strong> Cumplimiento documental sólido; verificar alineación con cookies y DNS.</li>
+            <li><strong>50–79 (Madurez media):</strong> Base correcta, pero faltan plazos concretos, DPD/Art. 28 o garantías Cap. V.</li>
+            <li><strong>0–49 (Riesgo alto):</strong> Omisiones críticas o <em>red flags</em> graves que requieren subsanación inmediata.</li>
+          </ul>
+          <h3 style="font-size:0.95rem;">Qué Evalúan los 12 Criterios (C1–C12)</h3>
+          <table>
+            <thead><tr><th>Código</th><th>Criterio</th><th>Requisitos para Puntuación Máxima (2/2)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>C1</strong></td><td>Responsable y Contacto</td><td>Razón social, NIF/CIF, domicilio postal y correo electrónico de privacidad.</td></tr>
+              <tr><td><strong>C2</strong></td><td>Delegado (DPD/DPO)</td><td>Designación explícita de DPD y canal de contacto (o aclaración Art. 37).</td></tr>
+              <tr><td><strong>C3</strong></td><td>Finalidades</td><td>Finalidades diferenciadas (consultas, contratos, facturación, marketing, RR. HH.).</td></tr>
+              <tr><td><strong>C4</strong></td><td>Base Jurídica (Art. 6)</td><td>Asociación expresa a Art. 6.1.a/b/c/f RGPD.</td></tr>
+              <tr><td><strong>C5</strong></td><td>Categorías de Datos</td><td>Datos identificativos, económicos o categorías especiales (Art. 9).</td></tr>
+              <tr><td><strong>C6</strong></td><td>Destinatarios y Art. 28</td><td>Categorías de encargados del tratamiento y contratos Art. 28 RGPD.</td></tr>
+              <tr><td><strong>C7</strong></td><td>Transferencias Cap. V</td><td>EU-US Data Privacy Framework (DPF), Cláusulas Tipo (SCC) o decisiones de adecuación.</td></tr>
+              <tr><td><strong>C8</strong></td><td>Plazos de Conservación</td><td>Plazos numéricos concretos (ej. 4 años fiscal, 5 años civil), excluyendo edades de menores (13/14/18 años).</td></tr>
+              <tr><td><strong>C9</strong></td><td>Derechos y AEPD</td><td>Derechos ARSULIPO (acceso, rectificación, supresión, oposición, limitación, portabilidad) y reclamación ante la AEPD.</td></tr>
+              <tr><td><strong>C10</strong></td><td>Seguridad (Art. 32)</td><td>Medidas técnicas y organizativas (cifrado, TLS, control de acceso).</td></tr>
+              <tr><td><strong>C11</strong></td><td>Normativa Vigente</td><td>Cita tanto el <strong>RGPD (UE) 2016/679</strong> como la <strong>LOPDGDD 3/2018</strong>.</td></tr>
+              <tr><td><strong>C12</strong></td><td>Coherencia y Red Flags</td><td>Cero alertas críticas: sin campos vacíos, sin <code>[corchetes]</code>, sin <code>LOPD 15/1999</code> derogada, sin exigir fotocopia de DNI ni aceptación tácita por navegar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>2. Asistente de Triaje EIPD (DPIA) e Interés Legítimo (LIA)</h2>
+          <p>Evalúa el <strong>Art. 35 RGPD</strong> y la <strong>lista oficial de la AEPD (Art. 35.4)</strong>:</p>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>OBLIGATORIA (&ge; 2 criterios o supuesto expreso Art. 35.3):</strong> Debes realizar una EIPD formal y recabar asesoramiento del DPD (Art. 35.2) antes de iniciar el tratamiento. Si el riesgo residual sigue siendo alto, procede consulta previa a la AEPD (Art. 36).</li>
+            <li><strong>RECOMENDADA (1 criterio):</strong> Caso límite; documenta necesidad, proporcionalidad y salvaguardas.</li>
+            <li><strong>NO EXIGIDA (0 criterios):</strong> Mantén el tratamiento documentado en tu RAT (Art. 30) y revisa si cambia el alcance.</li>
+            <li><strong>LIA Opcional (Art. 6.1.f):</strong> Documenta el juicio de ponderación en 3 fases (<em>Finalidad, Necesidad, Ponderación + Oposición Art. 21</em>) y descarga la evidencia con huella SHA-256.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>3. Generador de Primera Capa (Art. 13) y Registro RAT (Art. 30)</h2>
+          <p>Aplica el <strong>modelo de información por capas de la AEPD</strong>:</p>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>HTML Primera Capa:</strong> Copia este bloque directamente debajo de formularios web de contacto, newsletter o compra, enlazando a tu Política de Privacidad (2.ª capa).</li>
+            <li><strong>RAT Art. 30 / Art. 31 LOPDGDD:</strong> Genera una ficha Markdown y una fila CSV (con huella SHA-256) lista para incorporar a tu Registro de Actividades de Tratamiento.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>4. Referencia CLI y Auditoría de Infraestructura en Local</h2>
+          <pre># Instalar y lanzar la interfaz web completa en local (con URL en vivo, DNS/TLS, RDAP y proveedores ocultos)
+pip install git+https://github.com/Aramzr/legal-privacy-scanner.git
+legal-scanner ui --open
+
+# Auditoría forense profunda (DNS/TLS/RDAP/CT pasivo + rúbrica 12 puntos + cruce de proveedores)
+python3 -m legal_scanner deep-audit ejemplo.es --policy politica.txt --md-out auditoria.md
+
+# Triaje EIPD y generación de RAT desde CLI
+python3 -m legal_scanner dpia "Portal Clientes" --triggers profiling,innovative_tech --md-out eipd.md
+python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto web" --csv-out rat.csv</pre>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -446,6 +612,7 @@
         tab1: "1. Privacy Policy Evaluator",
         tab2: "2. DPIA (EIPD) & LIA Triage",
         tab3: "3. First-Layer & ROPA Builder",
+        tab4: "4. Help & Guide",
         t1_heading: "Evaluate a Privacy Policy (12-Point Art. 13 RGPD / LOPDGDD Rubric)",
         t1_note: 'Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> from the <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repo</a>.',
         t1_label_lbl: "Entity / Policy Label (Optional)",
@@ -518,6 +685,7 @@
         tab1: "1. Evaluador de Política",
         tab2: "2. Triaje EIPD (DPIA) y LIA",
         tab3: "3. Primera Capa y RAT (Art. 30)",
+        tab4: "4. Ayuda y Guía",
         t1_heading: "Evaluar una Política de Privacidad (Rúbrica de 12 puntos Art. 13 RGPD / LOPDGDD)",
         t1_note: 'Se ejecuta <strong>100% en tu navegador</strong> (ningún dato sale de tu dispositivo). ¿Necesitas auditoría en vivo de URL, DNS/TLS, RDAP y proveedores ocultos? Ejecuta <code>python3 -m legal_scanner ui</code> desde el <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">repositorio en GitHub</a>.',
         t1_label_lbl: "Nombre de la entidad / política (Opcional)",
@@ -593,6 +761,12 @@
       document.documentElement.lang = currentLang;
       document.getElementById("lang-en").classList.toggle("active", currentLang === "en");
       document.getElementById("lang-es").classList.toggle("active", currentLang === "es");
+      const hEn = document.getElementById("help-en");
+      const hEs = document.getElementById("help-es");
+      if (hEn && hEs) {
+        hEn.style.display = currentLang === "en" ? "block" : "none";
+        hEs.style.display = currentLang === "es" ? "block" : "none";
+      }
       const dict = I18N[currentLang];
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");

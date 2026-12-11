@@ -305,6 +305,7 @@ HTML_APP = r"""<!DOCTYPE html>
       <button class="tab-btn active" data-i18n="tab1" onclick="switchTab('scanner', this)">1. Privacy &amp; Infra Scanner</button>
       <button class="tab-btn" data-i18n="tab2" onclick="switchTab('dpia', this)">2. DPIA (EIPD) Triage Wizard</button>
       <button class="tab-btn" data-i18n="tab3" onclick="switchTab('firstlayer', this)">3. First-Layer &amp; ROPA Builder</button>
+      <button class="tab-btn" data-i18n="tab4" onclick="switchTab('help', this)">4. Help &amp; Guide</button>
     </div>
 
     <!-- TAB 1: SCANNER -->
@@ -495,6 +496,98 @@ HTML_APP = r"""<!DOCTYPE html>
         </div>
       </div>
     </section>
+    <!-- TAB 4: DETAILED HELP & GUIDE -->
+    <section id="tab-help" class="panel">
+      <div id="help-en">
+        <div class="card">
+          <h2>Complete User Guide — Legal Privacy Scanner &amp; DPO Toolkit</h2>
+          <p style="color:var(--muted);margin-top:0;">
+            This local Web UI runs the full Python 3.12 compliance engine: live URL/cookie/tracker inspection, passive DNS/TLS/RDAP/CT auditing, 12-point RGPD/LOPDGDD rubric, DPIA/LIA triage, and Art. 13/30 First-Layer/ROPA generation.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>1. Privacy &amp; Infra Scanner (Live URL or Offline Policy)</h2>
+          <ul style="padding-left:1.2rem;margin:0.4rem 0 0.8rem;">
+            <li><strong>Live URL Mode:</strong> Checks HTTPS, security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options), pre-consent cookies, trackers (GA4, GTM, Meta Pixel, Clarity, HubSpot, etc.), and CMPs. Respects Cloudflare anti-bot challenges without bypassing them.</li>
+            <li><strong>Passive Infra Cross-Check:</strong> Audits DNS (<code>SPF</code>, <code>DMARC</code>, <code>CAA</code>, <code>DNSSEC</code>), TLS 1.3 / legacy TLS 1.0–1.1, RDAP, and Certificate Transparency (<code>crt.sh</code>), then flags third-party vendors detected in DNS/HTML that are missing from the privacy policy.</li>
+            <li><strong>12-Point Rubric (C1–C12):</strong> Scores 0–24 (0–100 index) across Controller, DPO, Purposes, Legal Basis, Data Categories, Recipients/Art. 28, Intl. Transfers, Retention (excluding minor-age clauses), ARSULIPO Rights + AEPD, Art. 32 Security, Current Law (RGPD + LOPDGDD), and Red-Flag Coherence.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>2. DPIA (EIPD) &amp; Legitimate Interest (LIA) Triage Wizard</h2>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>MANDATORY (&ge; 2 criteria or explicit Art. 35.3 trigger):</strong> Formal EIPD/DPIA required under Art. 35 RGPD &amp; AEPD Art. 35.4 before starting processing. Consult your DPO (Art. 35.2) and check Art. 36 prior consultation if residual risk remains high.</li>
+            <li><strong>RECOMMENDED (1 criterion):</strong> Document necessity, proportionality, and safeguards.</li>
+            <li><strong>NOT REQUIRED (0 criteria):</strong> Keep the processing activity documented in your Art. 30 ROPA.</li>
+            <li><strong>Optional LIA (Art. 6.1.f):</strong> Evaluates Purpose, Necessity, Expectation, Safeguards, and Art. 21 Opt-Out (<code>PASS</code> / <code>CONDITIONAL</code> / <code>FAIL</code>) with SHA-256 Markdown/JSON export.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>3. Art. 13 First-Layer (Primera Capa) &amp; Art. 30 ROPA Builder</h2>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>First-Layer HTML:</strong> Copy directly beneath web contact, newsletter, or checkout forms, linking to your 2nd-layer Privacy Policy.</li>
+            <li><strong>Art. 30 ROPA / RAT:</strong> Generates standardized Markdown and CSV records with a SHA-256 integrity hash.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>4. CLI Reference</h2>
+          <pre>python3 -m legal_scanner ui --open
+python3 -m legal_scanner scan https://example.com/politica-de-privacidad/ --with-infra --md-out report.md
+python3 -m legal_scanner deep-audit example.com --policy policy.txt --md-out audit.md
+python3 -m legal_scanner dpia "Customer Portal" --triggers profiling,innovative_tech --md-out dpia.md
+python3 -m legal_scanner ropa --controller "Acme S.L." --purpose "Contact form" --csv-out ropa.csv</pre>
+        </div>
+      </div>
+
+      <div id="help-es" style="display:none;">
+        <div class="card">
+          <h2>Guía Completa de Uso — Legal Privacy Scanner &amp; Kit para DPD/DPO</h2>
+          <p style="color:var(--muted);margin-top:0;">
+            Esta interfaz local ejecuta el motor completo en Python 3.12: inspección HTTP/cookies/trackers en vivo, auditoría pasiva DNS/TLS/RDAP/CT, rúbrica RGPD/LOPDGDD de 12 puntos, triaje EIPD/LIA y generador Primera Capa / RAT.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>1. Escáner de Privacidad e Infraestructura (URL en Vivo o Texto)</h2>
+          <ul style="padding-left:1.2rem;margin:0.4rem 0 0.8rem;">
+            <li><strong>Modo URL en Vivo:</strong> Revisa HTTPS, cabeceras de seguridad (HSTS, CSP, X-Content-Type-Options, X-Frame-Options), cookies previas al consentimiento, trackers (GA4, GTM, Meta Pixel, Clarity, HubSpot, etc.) y CMPs. Respeta desafíos antibot sin eludirlos.</li>
+            <li><strong>Cruce Pasivo de Infraestructura:</strong> Audita DNS (<code>SPF</code>, <code>DMARC</code>, <code>CAA</code>, <code>DNSSEC</code>), TLS 1.3 / TLS 1.0–1.1, RDAP y Certificate Transparency (<code>crt.sh</code>), detectando proveedores en DNS/HTML no declarados en la política.</li>
+            <li><strong>Rúbrica de 12 Criterios (C1–C12):</strong> Puntúa 0–24 (índice 0–100) sobre Responsable, DPD, Finalidades, Base Jurídica, Categorías, Destinatarios/Art. 28, Transferencias Cap. V, Conservación (excluyendo edades de menores), Derechos ARSULIPO + AEPD, Seguridad Art. 32, Normativa vigente y Coherencia sin <em>red flags</em>.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>2. Asistente de Triaje EIPD (DPIA) e Interés Legítimo (LIA)</h2>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>OBLIGATORIA (&ge; 2 criterios o supuesto expreso Art. 35.3):</strong> Exige EIPD formal conforme al Art. 35 RGPD y la lista AEPD Art. 35.4 antes de iniciar el tratamiento.</li>
+            <li><strong>RECOMENDADA (1 criterio):</strong> Documenta necesidad, proporcionalidad y salvaguardas.</li>
+            <li><strong>NO EXIGIDA (0 criterios):</strong> Mantén la actividad documentada en tu RAT (Art. 30).</li>
+            <li><strong>LIA Opcional (Art. 6.1.f):</strong> Evalúa Finalidad, Necesidad, Expectativa, Salvaguardas y Oposición Art. 21 (<code>PASS</code> / <code>CONDITIONAL</code> / <code>FAIL</code>) con exportación SHA-256 en Markdown/JSON.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>3. Generador de Primera Capa (Art. 13) y Registro RAT (Art. 30)</h2>
+          <ul style="padding-left:1.2rem;">
+            <li><strong>HTML Primera Capa:</strong> Insértalo debajo de formularios de contacto, newsletter o compra, enlazando a tu Política de Privacidad (2.ª capa).</li>
+            <li><strong>RAT Art. 30 / Art. 31 LOPDGDD:</strong> Genera fichas en Markdown y filas CSV con huella SHA-256.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>4. Referencia CLI</h2>
+          <pre>python3 -m legal_scanner ui --open
+python3 -m legal_scanner scan https://ejemplo.es/politica-de-privacidad/ --with-infra --md-out informe.md
+python3 -m legal_scanner deep-audit ejemplo.es --policy politica.txt --md-out auditoria.md
+python3 -m legal_scanner dpia "Portal Clientes" --triggers profiling,innovative_tech --md-out eipd.md
+python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto web" --csv-out rat.csv</pre>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -517,6 +610,7 @@ HTML_APP = r"""<!DOCTYPE html>
         tab1: "1. Privacy & Infra Scanner",
         tab2: "2. DPIA (EIPD) Triage Wizard",
         tab3: "3. First-Layer & ROPA Builder",
+        tab4: "4. Help & Guide",
         t1_heading: "Evaluate a Website URL or Privacy Policy Text",
         t1_url_lbl: "Live Website or Privacy Policy URL",
         t1_infra_chk: "Include Passive DNS / TLS / Vendor Cross-Check",
@@ -537,6 +631,7 @@ HTML_APP = r"""<!DOCTYPE html>
         tab1: "1. Escáner de Privacidad e Infra",
         tab2: "2. Asistente Triaje EIPD (DPIA)",
         tab3: "3. Primera Capa y RAT (Art. 30)",
+        tab4: "4. Ayuda y Guía",
         t1_heading: "Evaluar una URL Web o Texto de Política de Privacidad",
         t1_url_lbl: "URL de la Web o Política de Privacidad",
         t1_infra_chk: "Incluir Auditoría Pasiva DNS / TLS / Proveedores",
@@ -559,6 +654,12 @@ HTML_APP = r"""<!DOCTYPE html>
       document.documentElement.lang = current;
       document.getElementById("lang-en").classList.toggle("active", current === "en");
       document.getElementById("lang-es").classList.toggle("active", current === "es");
+      const hEn = document.getElementById("help-en");
+      const hEs = document.getElementById("help-es");
+      if (hEn && hEs) {
+        hEn.style.display = current === "en" ? "block" : "none";
+        hEs.style.display = current === "es" ? "block" : "none";
+      }
       const dict = I18N[current];
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");
