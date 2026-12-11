@@ -620,8 +620,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
   <footer>
     <div>
       <strong>Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?</strong>
-      Contact <strong>Aram Zaldivar Rodriguez</strong> ·
-      <a href="mailto:aramzaldivar@gmail.com" style="color:var(--accent);">aramzaldivar@gmail.com</a> ·
+      Connect with <strong>Aram Zaldivar Rodriguez</strong> ·
       <a href="https://www.linkedin.com/in/aramzaldivarrodriguez" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">LinkedIn</a>
     </div>
     <div style="margin-top:0.35rem;">

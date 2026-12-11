@@ -121,7 +121,6 @@ python3 -m unittest discover -s tests -v
 Created by **Aram Zaldivar Rodriguez** — Privacy Engineering & RGPD/LOPDGDD Compliance Specialist.  
 Need a DPO, formal EIPD/DPIA review, or compliance remediation?
 - **LinkedIn:** [linkedin.com/in/aramzaldivarrodriguez](https://www.linkedin.com/in/aramzaldivarrodriguez)
-- **Email:** [aramzaldivar@gmail.com](mailto:aramzaldivar@gmail.com)
 
 ## License
 
