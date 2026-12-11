@@ -235,9 +235,7 @@
           <button id="lang-en" class="lang-btn active" onclick="setLang('en')">EN</button>
           <button id="lang-es" class="lang-btn" onclick="setLang('es')">ES</button>
         </div>
-        <a class="badge" href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer">
-          GitHub · Aramzr/legal-privacy-scanner
-        </a>
+        <span class="badge">v0.3.0 · Apache-2.0 · Aram Zaldivar Rodriguez</span>
       </div>
     </div>
   </header>
@@ -255,7 +253,7 @@
       <div class="card">
         <h2 data-i18n="t1_heading">Evaluate a Privacy Policy (12-Point Art. 13 RGPD / LOPDGDD Rubric)</h2>
         <div class="info-note" data-i18n-html="t1_note">
-          Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> from the <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repo</a>.
+          Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> locally.
         </div>
         <label for="policy-label" data-i18n="t1_label_lbl">Entity / Policy Label (Optional)</label>
         <input id="policy-label" type="text" data-i18n-ph="t1_label_ph" placeholder="e.g. Example Legal S.L. — Privacy Policy" style="margin-bottom:0.8rem;" />
@@ -497,7 +495,7 @@
         <div class="card">
           <h2>4. Local CLI &amp; Live Infra Audit Reference</h2>
           <pre># Install &amp; launch full local Web UI (with live URL, DNS/TLS, RDAP &amp; vendor cross-check)
-pip install git+https://github.com/Aramzr/legal-privacy-scanner.git
+pip install -e .
 legal-scanner ui --open
 
 # Deep forensic audit (Passive DNS/TLS/RDAP/CT + 12-point rubric + undisclosed vendors)
@@ -578,7 +576,7 @@ python3 -m legal_scanner ropa --controller "Acme S.L." --purpose "Contact form" 
         <div class="card">
           <h2>4. Referencia CLI y Auditoría de Infraestructura en Local</h2>
           <pre># Instalar y lanzar la interfaz web completa en local (con URL en vivo, DNS/TLS, RDAP y proveedores ocultos)
-pip install git+https://github.com/Aramzr/legal-privacy-scanner.git
+pip install -e .
 legal-scanner ui --open
 
 # Auditoría forense profunda (DNS/TLS/RDAP/CT pasivo + rúbrica 12 puntos + cruce de proveedores)
@@ -614,7 +612,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         tab3: "3. First-Layer & ROPA Builder",
         tab4: "4. Help & Guide",
         t1_heading: "Evaluate a Privacy Policy (12-Point Art. 13 RGPD / LOPDGDD Rubric)",
-        t1_note: 'Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> from the <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repo</a>.',
+        t1_note: 'Runs <strong>100% locally in your browser</strong> (no data leaves your device). Need live URL, DNS/TLS, RDAP, and undisclosed-vendor cross-checks? Run <code>python3 -m legal_scanner ui</code> locally.',
         t1_label_lbl: "Entity / Policy Label (Optional)",
         t1_label_ph: "e.g. Example Legal S.L. — Privacy Policy",
         t1_text_lbl: "Paste Privacy Policy Text",
@@ -687,7 +685,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         tab3: "3. Primera Capa y RAT (Art. 30)",
         tab4: "4. Ayuda y Guía",
         t1_heading: "Evaluar una Política de Privacidad (Rúbrica de 12 puntos Art. 13 RGPD / LOPDGDD)",
-        t1_note: 'Se ejecuta <strong>100% en tu navegador</strong> (ningún dato sale de tu dispositivo). ¿Necesitas auditoría en vivo de URL, DNS/TLS, RDAP y proveedores ocultos? Ejecuta <code>python3 -m legal_scanner ui</code> desde el <a href="https://github.com/Aramzr/legal-privacy-scanner" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">repositorio en GitHub</a>.',
+        t1_note: 'Se ejecuta <strong>100% en tu navegador</strong> (ningún dato sale de tu dispositivo). ¿Necesitas auditoría en vivo de URL, DNS/TLS, RDAP y proveedores ocultos? Ejecuta <code>python3 -m legal_scanner ui</code> en local.',
         t1_label_lbl: "Nombre de la entidad / política (Opcional)",
         t1_label_ph: "ej. Despacho Ejemplo S.L. — Política de Privacidad",
         t1_text_lbl: "Pega el texto de la Política de Privacidad",
