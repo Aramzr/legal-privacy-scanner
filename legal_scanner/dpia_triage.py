@@ -307,57 +307,63 @@ def evaluate_dpia_triage(
     )
 
 
-def format_dpia_markdown(report: DpiaTriageReport) -> str:
+def format_dpia_markdown(report: DpiaTriageReport, lang: str = "en") -> str:
+    es = (lang or "en").lower().startswith("es")
+    yes_txt, no_txt = ("Sí", "No") if es else ("Yes", "No")
     lines = [
-        f"# DPIA (EIPD) & LIA Triage Record: {report.activity_name}",
-        f"**Controller:** {report.controller}  ",
-        f"**Date (UTC):** {report.evaluated_at_utc}  ",
-        f"**Verdict:** **{report.verdict}**  ",
-        f"**Risk Matrix:** Likelihood=`{report.likelihood.upper()}` × Severity=`{report.severity.upper()}` "
-        f"→ Inherent: **{report.inherent_risk}** | Controls: `{report.controls_strength.upper()}` "
-        f"→ Residual: **{report.residual_risk}**  ",
-        f"**Evidence SHA-256 (Art. 5.2 RGPD):** `{report.evidence_sha256}`",
+        f"# {'Registro de Triaje EIPD (DPIA) y LIA' if es else 'DPIA (EIPD) & LIA Triage Record'}: {report.activity_name}",
+        f"**{'Responsable' if es else 'Controller'}:** {report.controller}  ",
+        f"**{'Fecha (UTC)' if es else 'Date (UTC)'}:** {report.evaluated_at_utc}  ",
+        f"**{'Dictamen' if es else 'Verdict'}:** **{report.verdict}**  ",
+        f"**{'Matriz de Riesgo' if es else 'Risk Matrix'}:** {'Probabilidad' if es else 'Likelihood'}=`{report.likelihood.upper()}` × {'Gravedad' if es else 'Severity'}=`{report.severity.upper()}` "
+        f"→ {'Inherente' if es else 'Inherent'}: **{report.inherent_risk}** | {'Controles' if es else 'Controls'}: `{report.controls_strength.upper()}` "
+        f"→ {'Residual' if es else 'Residual'}: **{report.residual_risk}**  ",
+        f"**{'Huella de Evidencia SHA-256 (Art. 5.2 RGPD)' if es else 'Evidence SHA-256 (Art. 5.2 RGPD)'}:** `{report.evidence_sha256}`",
         "",
-        "## 1. DPIA (Art. 35 RGPD / AEPD Art. 35.4) Assessment",
+        "## 1. Evaluación EIPD (Art. 35 RGPD / AEPD Art. 35.4)" if es else "## 1. DPIA (Art. 35 RGPD / AEPD Art. 35.4) Assessment",
         report.verdict_summary,
         "",
-        f"### Triggered Risk Criteria ({len(report.triggered_criteria)})",
+        f"### {'Criterios de Riesgo Activados' if es else 'Triggered Risk Criteria'} ({len(report.triggered_criteria)})",
     ]
     if report.triggered_criteria:
         for c in report.triggered_criteria:
             lines.append(f"- **{c['title']}** (`{c['legal_ref']}`): {c['description']}")
     else:
-        lines.append("- None")
+        lines.append("- Ninguno" if es else "- None")
 
-    lines.extend(["", "### Recommended Safeguards"])
+    lines.extend(["", "### Salvaguardas Recomendadas" if es else "### Recommended Safeguards"])
     for s in report.safeguards:
         lines.append(f"- {s}")
 
-    lines.extend(["", "### Prior Consultation (Art. 36 RGPD)", f"- {report.art36_consultation_note}"])
+    lines.extend([
+        "",
+        "### Consulta Previa (Art. 36 RGPD)" if es else "### Prior Consultation (Art. 36 RGPD)",
+        f"- {report.art36_consultation_note}",
+    ])
 
     if report.lia is not None:
         lines.extend(
             [
                 "",
-                "## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)",
-                f"**Overall Verdict:** **{report.lia.verdict}** (Score: {report.lia.score}/5)",
+                "## 2. Evaluación de Interés Legítimo (LIA — Art. 6.1.f RGPD)" if es else "## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)",
+                f"**{'Dictamen Global' if es else 'Overall Verdict'}:** **{report.lia.verdict}** ({'Puntuación' if es else 'Score'}: {report.lia.score}/5)",
                 "",
-                "### Part 1 — Purpose Test (Finalidad legítima)",
-                f"- **Clear & Lawful Legitimate Interest:** {'Yes' if report.lia.purpose_clear else 'No'}",
+                "### Parte 1 — Juicio de Finalidad Legítima" if es else "### Part 1 — Purpose Test (Finalidad legítima)",
+                f"- **{'Interés legítimo claro y lícito' if es else 'Clear & Lawful Legitimate Interest'}:** {yes_txt if report.lia.purpose_clear else no_txt}",
                 "",
-                "### Part 2 — Necessity Test (Necesidad)",
-                f"- **Strictly Necessary (No Less Intrusive Alternative):** {'Yes' if report.lia.strictly_necessary else 'No'}",
+                "### Parte 2 — Juicio de Necesidad" if es else "### Part 2 — Necessity Test (Necesidad)",
+                f"- **{'Estrictamente necesario (sin alternativa menos intrusiva)' if es else 'Strictly Necessary (No Less Intrusive Alternative)'}:** {yes_txt if report.lia.strictly_necessary else no_txt}",
                 "",
-                "### Part 3 — Balancing Test (Juicio de Ponderación)",
-                f"- **Reasonable Expectation of Data Subject:** {'Yes' if report.lia.reasonable_expectation else 'No'}",
-                f"- **Low Impact / Safeguards Applied:** {'Yes' if report.lia.low_impact_or_mitigated else 'No'}",
-                f"- **Easy Opt-Out (Art. 21 RGPD):** {'Yes' if report.lia.opt_out_available else 'No'}",
+                "### Parte 3 — Juicio de Ponderación" if es else "### Part 3 — Balancing Test (Juicio de Ponderación)",
+                f"- **{'Expectativa razonable del interesado' if es else 'Reasonable Expectation of Data Subject'}:** {yes_txt if report.lia.reasonable_expectation else no_txt}",
+                f"- **{'Bajo impacto / salvaguardas aplicadas' if es else 'Low Impact / Safeguards Applied'}:** {yes_txt if report.lia.low_impact_or_mitigated else no_txt}",
+                f"- **{'Derecho de oposición fácil (Art. 21 RGPD)' if es else 'Easy Opt-Out (Art. 21 RGPD)'}:** {yes_txt if report.lia.opt_out_available else no_txt}",
             ]
         )
         if report.lia.justification_note:
-            lines.append(f"- **Justification Note:** {report.lia.justification_note}")
+            lines.append(f"- **{'Nota justificativa' if es else 'Justification Note'}:** {report.lia.justification_note}")
         if report.lia.recommendations:
-            lines.extend(["", "### Required LIA Actions"])
+            lines.extend(["", "### Acciones Requeridas de LIA" if es else "### Required LIA Actions"])
             for r in report.lia.recommendations:
                 lines.append(f"- {r}")
 

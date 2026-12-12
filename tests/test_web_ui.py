@@ -120,6 +120,41 @@ class TestWebUI(unittest.TestCase):
             self.assertIn("Art. 30 RGPD", data["ropa_markdown"])
             self.assertIn("record_sha256", data["ropa_csv"])
 
+    def test_bilingual_report_generation(self) -> None:
+        # English policy diagnostic
+        req_en = urllib.request.Request(
+            self._url("/api/evaluate"),
+            data=json.dumps({"text": "Responsable: Ejemplo S.L., RGPD y LOPDGDD.", "lang": "en"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_en) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("Deep Technical-Legal Privacy Diagnostic", data["markdown"])
+
+        # Spanish DPIA record
+        req_dpia_es = urllib.request.Request(
+            self._url("/api/dpia"),
+            data=json.dumps({"activity_name": "Portal Web", "triggers": ["profiling", "large_scale"], "lang": "es"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_dpia_es) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("Registro de Triaje EIPD", data["markdown"])
+
+        # English ROPA entry
+        req_ropa_en = urllib.request.Request(
+            self._url("/api/ropa"),
+            data=json.dumps({"controller": "Acme Ltd", "purpose": "Contact", "lang": "en"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_ropa_en) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("Record of Processing Activities (ROPA", data["ropa_markdown"])
+            self.assertIn("Basic Data Protection Information", data["first_layer_html"])
+
 
 if __name__ == "__main__":
     unittest.main()

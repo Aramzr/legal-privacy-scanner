@@ -676,19 +676,20 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       }
     };
 
+    let currentLang = "en";
     function setLang(lang) {
-      const current = lang === "es" ? "es" : "en";
-      localStorage.setItem("lps_lang", current);
-      document.documentElement.lang = current;
-      document.getElementById("lang-en").classList.toggle("active", current === "en");
-      document.getElementById("lang-es").classList.toggle("active", current === "es");
+      currentLang = lang === "es" ? "es" : "en";
+      localStorage.setItem("lps_lang", currentLang);
+      document.documentElement.lang = currentLang;
+      document.getElementById("lang-en").classList.toggle("active", currentLang === "en");
+      document.getElementById("lang-es").classList.toggle("active", currentLang === "es");
       const hEn = document.getElementById("help-en");
       const hEs = document.getElementById("help-es");
       if (hEn && hEs) {
-        hEn.style.display = current === "en" ? "block" : "none";
-        hEs.style.display = current === "es" ? "block" : "none";
+        hEn.style.display = currentLang === "en" ? "block" : "none";
+        hEs.style.display = currentLang === "es" ? "block" : "none";
       }
-      const dict = I18N[current];
+      const dict = I18N[currentLang];
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");
         if (dict[k]) el.textContent = dict[k];
@@ -702,6 +703,23 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     let lastPayload = null;
     let lastMarkdown = "";
+    let lastScanTarget = "";
+
+    function slugifyEntity(raw, fallback) {
+      let s = String(raw || "").trim().toLowerCase();
+      if (!s) return fallback;
+      try {
+        if (s.includes("://") || /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/.test(s)) {
+          const u = new URL(s.includes("://") ? s : "https://" + s);
+          s = u.hostname.replace(/^www\./, "");
+          const parts = s.split(".");
+          if (parts.length >= 2) s = parts[0];
+        }
+      } catch (e) {}
+      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      s = s.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+      return s || fallback;
+    }
 
     function switchTab(id, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -712,49 +730,51 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     async function runUrlScan() {
       const url = document.getElementById("scan-url").value.trim();
-      if (!url) return alert("Please enter a URL.");
+      if (!url) return alert(currentLang === "es" ? "Por favor introduce una URL." : "Please enter a URL.");
       const withInfra = document.getElementById("scan-infra").checked;
       const btn = document.getElementById("btn-scan-url");
       btn.disabled = true;
-      btn.textContent = "Scanning...";
+      btn.textContent = currentLang === "es" ? "Escaneando..." : "Scanning...";
       try {
         const res = await fetch("/api/scan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, with_infra: withInfra })
+          body: JSON.stringify({ url, with_infra: withInfra, lang: currentLang })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Scan failed");
+        lastScanTarget = (data.infra && data.infra.domain) || (data.tech && data.tech.final_url) || url;
         renderScanResult(data);
       } catch (err) {
         alert("Error: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Scan Live URL";
+        btn.textContent = I18N[currentLang].t1_btn_url;
       }
     }
 
     async function runTextScan() {
       const text = document.getElementById("scan-text").value.trim();
-      if (!text) return alert("Please paste privacy policy text.");
+      if (!text) return alert(currentLang === "es" ? "Por favor pega el texto de la política." : "Please paste privacy policy text.");
       const domain = document.getElementById("scan-domain").value.trim();
       const btn = document.getElementById("btn-scan-text");
       btn.disabled = true;
-      btn.textContent = "Evaluating...";
+      btn.textContent = currentLang === "es" ? "Evaluando..." : "Evaluating...";
       try {
         const res = await fetch("/api/evaluate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, domain: domain || null })
+          body: JSON.stringify({ text, domain: domain || null, lang: currentLang })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Evaluation failed");
+        lastScanTarget = domain || "policy";
         renderScanResult(data);
       } catch (err) {
         alert("Error: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Evaluate Text";
+        btn.textContent = I18N[currentLang].t1_btn_text;
       }
     }
 
@@ -879,12 +899,16 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function downloadMarkdown() {
       if (!lastMarkdown) return;
-      triggerDownload("privacy_diagnostic.md", lastMarkdown, "text/markdown");
+      const slug = slugifyEntity(lastScanTarget, "privacy");
+      const suffix = currentLang === "es" ? "diagnostico_privacidad.md" : "privacy_diagnostic.md";
+      triggerDownload(slug + "_" + suffix, lastMarkdown, "text/markdown");
     }
 
     function downloadJson() {
       if (!lastPayload) return;
-      triggerDownload("privacy_diagnostic.json", JSON.stringify(lastPayload, null, 2), "application/json");
+      const slug = slugifyEntity(lastScanTarget, "privacy");
+      const suffix = currentLang === "es" ? "diagnostico_privacidad.json" : "privacy_diagnostic.json";
+      triggerDownload(slug + "_" + suffix, JSON.stringify(lastPayload, null, 2), "application/json");
     }
 
     function triggerDownload(filename, content, mime) {
@@ -922,12 +946,12 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
       const btn = document.getElementById("btn-dpia");
       btn.disabled = true;
-      btn.textContent = "Evaluating...";
+      btn.textContent = currentLang === "es" ? "Evaluando..." : "Evaluating...";
       try {
         const res = await fetch("/api/dpia", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ activity_name, controller, triggers, likelihood, severity, controls_strength, lia })
+          body: JSON.stringify({ activity_name, controller, triggers, likelihood, severity, controls_strength, lia, lang: currentLang })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "DPIA evaluation failed");
@@ -960,12 +984,18 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function downloadDpiaMarkdown() {
       if (!lastDpiaMarkdown) return;
-      triggerDownload("dpia_lia_triage.md", lastDpiaMarkdown, "text/markdown");
+      const rawName = (lastDpiaPayload && lastDpiaPayload.report && (lastDpiaPayload.report.controller !== "Not specified" ? lastDpiaPayload.report.controller : lastDpiaPayload.report.activity_name)) || "dpia";
+      const slug = slugifyEntity(rawName, "dpia");
+      const suffix = currentLang === "es" ? "triaje_eipd_lia.md" : "dpia_lia_triage.md";
+      triggerDownload(slug + "_" + suffix, lastDpiaMarkdown, "text/markdown");
     }
 
     function downloadDpiaJson() {
       if (!lastDpiaPayload) return;
-      triggerDownload("dpia_lia_triage.json", JSON.stringify(lastDpiaPayload, null, 2), "application/json");
+      const rawName = (lastDpiaPayload && lastDpiaPayload.report && (lastDpiaPayload.report.controller !== "Not specified" ? lastDpiaPayload.report.controller : lastDpiaPayload.report.activity_name)) || "dpia";
+      const slug = slugifyEntity(rawName, "dpia");
+      const suffix = currentLang === "es" ? "triaje_eipd_lia.json" : "dpia_lia_triage.json";
+      triggerDownload(slug + "_" + suffix, JSON.stringify(lastDpiaPayload, null, 2), "application/json");
     }
 
     let lastRopaPayload = null;
@@ -981,11 +1011,12 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         rights_contact: document.getElementById("fl-rights").value.trim(),
         retention: document.getElementById("fl-retention").value.trim(),
         data_categories: document.getElementById("fl-datacat").value.trim(),
-        policy_url: document.getElementById("fl-url").value.trim()
+        policy_url: document.getElementById("fl-url").value.trim(),
+        lang: currentLang
       };
       const btn = document.getElementById("btn-ropa");
       btn.disabled = true;
-      btn.textContent = "Generating...";
+      btn.textContent = currentLang === "es" ? "Generando..." : "Generating...";
       try {
         const res = await fetch("/api/ropa", {
           method: "POST",
@@ -1011,17 +1042,23 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function downloadRopaHtml() {
       if (!lastRopaPayload) return;
-      triggerDownload("first_layer_notice.html", lastRopaPayload.first_layer_html, "text/html");
+      const slug = slugifyEntity((lastRopaPayload.input_data && lastRopaPayload.input_data.controller) || document.getElementById("fl-controller").value, "empresa");
+      const suffix = currentLang === "es" ? "primera_capa.html" : "first_layer_notice.html";
+      triggerDownload(slug + "_" + suffix, lastRopaPayload.first_layer_html, "text/html");
     }
 
     function downloadRopaMarkdown() {
       if (!lastRopaPayload) return;
-      triggerDownload("ropa_art30_entry.md", lastRopaPayload.ropa_markdown, "text/markdown");
+      const slug = slugifyEntity((lastRopaPayload.input_data && lastRopaPayload.input_data.controller) || document.getElementById("fl-controller").value, "empresa");
+      const suffix = currentLang === "es" ? "rat_art30.md" : "ropa_art30.md";
+      triggerDownload(slug + "_" + suffix, lastRopaPayload.ropa_markdown, "text/markdown");
     }
 
     function downloadRopaCsv() {
       if (!lastRopaPayload) return;
-      triggerDownload("ropa_art30_entry.csv", lastRopaPayload.ropa_csv, "text/csv");
+      const slug = slugifyEntity((lastRopaPayload.input_data && lastRopaPayload.input_data.controller) || document.getElementById("fl-controller").value, "empresa");
+      const suffix = currentLang === "es" ? "rat_art30.csv" : "ropa_art30.csv";
+      triggerDownload(slug + "_" + suffix, lastRopaPayload.ropa_csv, "text/csv");
     }
   </script>
 </body>
@@ -1074,6 +1111,8 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
 
+        lang = str(body.get("lang") or "es").lower()
+
         if self.path == "/api/evaluate":
             text = str(body.get("text") or "").strip()
             if not text:
@@ -1083,7 +1122,7 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
             rubric = evaluate_policy_text(text)
             infra = run_infra_audit(str(domain), timeout=6) if domain else None
             xc = cross_check_policy_vs_infra(text, infra=infra) if infra else None
-            md = format_markdown_report(str(domain or "Offline Policy"), rubric=rubric, infra=infra, cross_check=xc)
+            md = format_markdown_report(str(domain or "Offline Policy"), rubric=rubric, infra=infra, cross_check=xc, lang=lang)
             self._send_json(
                 HTTPStatus.OK,
                 {
@@ -1109,7 +1148,7 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
                 if rubric is not None and infra is not None
                 else None
             )
-            md = format_markdown_report(url, rubric=rubric, tech=tech, infra=infra, cross_check=xc)
+            md = format_markdown_report(url, rubric=rubric, tech=tech, infra=infra, cross_check=xc, lang=lang)
             self._send_json(
                 HTTPStatus.OK,
                 {
@@ -1123,6 +1162,7 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/dpia":
+            dpia_lang = str(body.get("lang") or "en").lower()
             activity_name = str(body.get("activity_name") or "").strip() or "Unnamed Processing Activity"
             controller = str(body.get("controller") or "").strip()
             triggers = body.get("triggers") or []
@@ -1153,7 +1193,7 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
                 HTTPStatus.OK,
                 {
                     "report": report.to_dict(),
-                    "markdown": format_dpia_markdown(report),
+                    "markdown": format_dpia_markdown(report, lang=dpia_lang),
                 },
             )
             return
@@ -1171,7 +1211,7 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
                 data_categories=str(body.get("data_categories") or ""),
                 international_transfers=str(body.get("international_transfers") or ""),
             )
-            out = build_first_layer_and_ropa(inp)
+            out = build_first_layer_and_ropa(inp, lang=lang)
             self._send_json(HTTPStatus.OK, out.to_dict())
             return
 

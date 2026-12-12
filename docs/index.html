@@ -951,19 +951,51 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       });
 
       const hash = await sha256Hex(clean);
+      const es = currentLang === "es";
       lastPolicyJson = { target: label, index_100: index100, total_score: totalScore, maturity_band: band, red_flags: redFlags, criteria, sha256: hash };
-      lastPolicyMd =
-        "# RGPD / LOPDGDD Privacy Policy Diagnostic: " + label + "\n\n" +
-        "**Maturity Index:** **" + index100 + "/100** (" + totalScore + "/24) — *" + band + "*  \n" +
-        "**Text SHA-256:** `" + hash + "`\n\n" +
-        "## Red Flags (" + redFlags.length + ")\n" +
-        (redFlags.length ? redFlags.map(r => "- ⚠️ " + r).join("\n") : "- None") + "\n\n" +
-        "## 12-Point Rubric\n| Criterion | Score | Action |\n|---|---:|---|\n" +
-        criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n";
+      lastPolicyMd = es
+        ? ("# Diagnóstico de Política de Privacidad RGPD / LOPDGDD: " + label + "\n\n" +
+           "**Índice de madurez:** **" + index100 + "/100** (" + totalScore + "/24 puntos) — *" + band + "*  \n" +
+           "**Huella SHA-256 del texto:** `" + hash + "`\n\n" +
+           "## Alertas Críticas (" + redFlags.length + " Red Flags)\n" +
+           (redFlags.length ? redFlags.map(r => "- ⚠️ " + r).join("\n") : "- Ninguna") + "\n\n" +
+           "## Rúbrica de 12 Criterios\n| Criterio | Puntuación | Acción Recomendada |\n|---|---:|---|\n" +
+           criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n")
+        : ("# GDPR / LOPDGDD Privacy Policy Diagnostic: " + label + "\n\n" +
+           "**Maturity Index:** **" + index100 + "/100** (" + totalScore + "/24 points) — *" + band + "*  \n" +
+           "**Text SHA-256:** `" + hash + "`\n\n" +
+           "## Red Flags (" + redFlags.length + ")\n" +
+           (redFlags.length ? redFlags.map(r => "- ⚠️ " + r).join("\n") : "- None") + "\n\n" +
+           "## 12-Point Rubric\n| Criterion | Score | Recommended Action |\n|---|---:|---|\n" +
+           criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n");
     }
 
-    function downloadPolicyMd() { if (lastPolicyMd) triggerDownload("privacy_diagnostic.md", lastPolicyMd, "text/markdown"); }
-    function downloadPolicyJson() { if (lastPolicyJson) triggerDownload("privacy_diagnostic.json", JSON.stringify(lastPolicyJson, null, 2), "application/json"); }
+    function slugifyEntity(raw, fallback) {
+      let s = String(raw || "").trim().toLowerCase();
+      if (!s) return fallback;
+      try {
+        if (s.includes("://") || /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/.test(s)) {
+          const u = new URL(s.includes("://") ? s : "https://" + s);
+          s = u.hostname.replace(/^www\./, "");
+          const parts = s.split(".");
+          if (parts.length >= 2) s = parts[0];
+        }
+      } catch (e) {}
+      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      s = s.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+      return s || fallback;
+    }
+
+    function downloadPolicyMd() {
+      if (!lastPolicyMd) return;
+      const slug = slugifyEntity((lastPolicyJson && lastPolicyJson.target) || document.getElementById("policy-label").value, "privacy");
+      triggerDownload(slug + "_" + (currentLang === "es" ? "diagnostico_privacidad.md" : "privacy_diagnostic.md"), lastPolicyMd, "text/markdown");
+    }
+    function downloadPolicyJson() {
+      if (!lastPolicyJson) return;
+      const slug = slugifyEntity(lastPolicyJson.target || document.getElementById("policy-label").value, "privacy");
+      triggerDownload(slug + "_" + (currentLang === "es" ? "diagnostico_privacidad.json" : "privacy_diagnostic.json"), JSON.stringify(lastPolicyJson, null, 2), "application/json");
+    }
 
     // --- TAB 2: CLIENT-SIDE DPIA & LIA TRIAGE ---
     const DPIA_META = {
@@ -986,8 +1018,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
     }
 
     async function evaluateDpiaClient() {
-      const name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
-      const ctrl = document.getElementById("dpia-controller").value.trim() || "Not specified";
+      const es = currentLang === "es";
+      const name = document.getElementById("dpia-name").value.trim() || (es ? "Actividad sin nombre" : "Unnamed Processing Activity");
+      const ctrl = document.getElementById("dpia-controller").value.trim() || (es ? "No especificado" : "Not specified");
       const lik = document.getElementById("dpia-likelihood").value;
       const sev = document.getElementById("dpia-severity").value;
       const ctrlStr = document.getElementById("dpia-controls").value;
@@ -998,15 +1031,21 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       let verdict, summary, cls;
       if (count >= 2 || explicit35) {
         verdict = "MANDATORY";
-        summary = "DPIA / EIPD MANDATORY: " + count + " risk criteria met (threshold: >= 2 under AEPD Art. 35.4 / EDPB WP248). Consult your DPO before processing begins.";
+        summary = es
+          ? "EIPD / DPIA OBLIGATORIA: " + count + " criterios de riesgo activados (umbral >= 2 según AEPD Art. 35.4 / CEPD WP248). Consulta con tu DPD antes de iniciar el tratamiento."
+          : "DPIA / EIPD MANDATORY: " + count + " risk criteria met (threshold: >= 2 under AEPD Art. 35.4 / EDPB WP248). Consult your DPO before processing begins.";
         cls = "alert alert-fail";
       } else if (count === 1) {
         verdict = "RECOMMENDED";
-        summary = "DPIA / EIPD RECOMMENDED (Borderline): 1 risk criterion met. Document proportionality and safeguards.";
+        summary = es
+          ? "EIPD / DPIA RECOMENDADA (Caso límite): 1 criterio activado. Documenta proporcionalidad y salvaguardas."
+          : "DPIA / EIPD RECOMMENDED (Borderline): 1 risk criterion met. Document proportionality and safeguards.";
         cls = "alert";
       } else {
         verdict = "NOT_REQUIRED";
-        summary = "DPIA / EIPD LIKELY NOT REQUIRED: 0 high-risk triggers met. Maintain your Art. 30 ROPA entry.";
+        summary = es
+          ? "EIPD / DPIA NO EXIGIDA INICIALMENTE: 0 criterios de alto riesgo. Mantén la actividad actualizada en tu RAT (Art. 30)."
+          : "DPIA / EIPD LIKELY NOT REQUIRED: 0 high-risk triggers met. Maintain your Art. 30 ROPA entry.";
         cls = "alert alert-pass";
       }
 
@@ -1018,12 +1057,12 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       const inherentRisk = toBand(inhScore);
       const residualRisk = toBand(resScore);
       const art36Note = residualRisk === "HIGH"
-        ? "ALERT — Art. 36 RGPD Prior Consultation REQUIRED: Residual risk remains HIGH despite controls. Consult the AEPD before starting processing."
+        ? (es ? "ALERTA — Consulta Previa AEPD (Art. 36 RGPD) OBLIGATORIA: el riesgo residual sigue siendo ALTO pese a los controles." : "ALERT — Art. 36 RGPD Prior Consultation REQUIRED: Residual risk remains HIGH despite controls. Consult the AEPD before starting processing.")
         : (verdict === "MANDATORY"
-          ? "Residual risk mitigated to " + residualRisk + "; Art. 36 AEPD prior consultation not triggered provided documented safeguards are enforced."
-          : "Art. 36 prior consultation not triggered (residual risk: " + residualRisk + ").");
+          ? (es ? "Riesgo residual mitigado a " + residualRisk + "; no procede consulta previa Art. 36 si se aplican las salvaguardas documentadas." : "Residual risk mitigated to " + residualRisk + "; Art. 36 AEPD prior consultation not triggered provided documented safeguards are enforced.")
+          : (es ? "Consulta previa Art. 36 no activada (riesgo residual: " + residualRisk + ")." : "Art. 36 prior consultation not triggered (residual risk: " + residualRisk + ")."));
       const riskCls = residualRisk === "HIGH" ? "alert alert-fail" : (residualRisk === "MEDIUM" ? "alert" : "alert alert-pass");
-      const riskBanner = "<div class='" + riskCls + "'>Risk Matrix: Inherent <strong>" + inherentRisk + "</strong> &rarr; Residual <strong>" + residualRisk + "</strong> (" + escapeHtml(art36Note) + ")</div>";
+      const riskBanner = "<div class='" + riskCls + "'>" + (es ? "Matriz de Riesgo: Inherente " : "Risk Matrix: Inherent ") + "<strong>" + inherentRisk + "</strong> &rarr; " + (es ? "Residual " : "Residual ") + "<strong>" + residualRisk + "</strong> (" + escapeHtml(art36Note) + ")</div>";
 
       let lia = null;
       let liaBanner = "";
@@ -1041,21 +1080,34 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         lia = { verdict: lVerdict, score, purpose_clear: p, strictly_necessary: n, reasonable_expectation: e, low_impact_or_mitigated: m, opt_out_available: o, note };
       }
 
+      const yn = v => es ? (v ? "Sí" : "No") : (v ? "Yes" : "No");
       const hash = await sha256Hex(JSON.stringify({ name, ctrl, codes, verdict, lik, sev, ctrlStr, inherentRisk, residualRisk, lia }));
       lastDpiaJson = { activity_name: name, controller: ctrl, verdict, likelihood: lik, severity: sev, controls_strength: ctrlStr, inherent_risk: inherentRisk, residual_risk: residualRisk, art36_consultation_note: art36Note, triggered_codes: codes, lia, evidence_sha256: hash };
-      lastDpiaMd =
-        "# DPIA (EIPD) & LIA Triage Record: " + name + "\n" +
-        "**Controller:** " + ctrl + "  \n**Verdict:** **" + verdict + "**  \n" +
-        "**Risk Matrix:** Likelihood=`" + lik.toUpperCase() + "` × Severity=`" + sev.toUpperCase() + "` → Inherent: **" + inherentRisk + "** | Controls: `" + ctrlStr.toUpperCase() + "` → Residual: **" + residualRisk + "**  \n" +
-        "**Evidence SHA-256:** `" + hash + "`\n\n" +
-        "## 1. DPIA Assessment\n" + summary + "\n\n### Triggered Criteria (" + count + ")\n" +
-        (codes.length ? codes.map(c => "- **" + DPIA_META[c].title + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hint).join("\n") : "- None") +
-        "\n\n### Prior Consultation (Art. 36 RGPD)\n- " + art36Note +
-        (lia ? "\n\n## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)\n**Overall Verdict:** **" + lia.verdict + "** (" + lia.score + "/5)\n\n" +
-          "### Part 1 — Purpose Test (Finalidad legítima)\n- **Clear & Lawful Legitimate Interest:** " + (lia.purpose_clear ? "Yes" : "No") + "\n\n" +
-          "### Part 2 — Necessity Test (Necesidad)\n- **Strictly Necessary (No Less Intrusive Alternative):** " + (lia.strictly_necessary ? "Yes" : "No") + "\n\n" +
-          "### Part 3 — Balancing Test (Juicio de Ponderación)\n- **Reasonable Expectation:** " + (lia.reasonable_expectation ? "Yes" : "No") + "\n- **Low Impact / Safeguards Applied:** " + (lia.low_impact_or_mitigated ? "Yes" : "No") + "\n- **Easy Opt-Out (Art. 21 RGPD):** " + (lia.opt_out_available ? "Yes" : "No") + "\n" +
-          (lia.note ? "- **Justification Note:** " + lia.note + "\n" : "") : "\n");
+      lastDpiaMd = es
+        ? ("# Registro de Triaje EIPD (DPIA) y LIA: " + name + "\n" +
+           "**Responsable:** " + ctrl + "  \n**Dictamen:** **" + verdict + "**  \n" +
+           "**Matriz de Riesgo:** Probabilidad=`" + lik.toUpperCase() + "` × Gravedad=`" + sev.toUpperCase() + "` → Inherente: **" + inherentRisk + "** | Controles: `" + ctrlStr.toUpperCase() + "` → Residual: **" + residualRisk + "**  \n" +
+           "**Huella SHA-256 (Art. 5.2 RGPD):** `" + hash + "`\n\n" +
+           "## 1. Evaluación EIPD\n" + summary + "\n\n### Criterios Activados (" + count + ")\n" +
+           (codes.length ? codes.map(c => "- **" + DPIA_META[c].title + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hint).join("\n") : "- Ninguno") +
+           "\n\n### Consulta Previa (Art. 36 RGPD)\n- " + art36Note +
+           (lia ? "\n\n## 2. Evaluación de Interés Legítimo (LIA — Art. 6.1.f RGPD)\n**Dictamen Global:** **" + lia.verdict + "** (" + lia.score + "/5)\n\n" +
+             "### Parte 1 — Juicio de Finalidad Legítima\n- **Interés legítimo claro y lícito:** " + yn(lia.purpose_clear) + "\n\n" +
+             "### Parte 2 — Juicio de Necesidad\n- **Estrictamente necesario:** " + yn(lia.strictly_necessary) + "\n\n" +
+             "### Parte 3 — Juicio de Ponderación\n- **Expectativa razonable:** " + yn(lia.reasonable_expectation) + "\n- **Bajo impacto / salvaguardas:** " + yn(lia.low_impact_or_mitigated) + "\n- **Oposición fácil (Art. 21 RGPD):** " + yn(lia.opt_out_available) + "\n" +
+             (lia.note ? "- **Nota justificativa:** " + lia.note + "\n" : "") : "\n"))
+        : ("# DPIA (EIPD) & LIA Triage Record: " + name + "\n" +
+           "**Controller:** " + ctrl + "  \n**Verdict:** **" + verdict + "**  \n" +
+           "**Risk Matrix:** Likelihood=`" + lik.toUpperCase() + "` × Severity=`" + sev.toUpperCase() + "` → Inherent: **" + inherentRisk + "** | Controls: `" + ctrlStr.toUpperCase() + "` → Residual: **" + residualRisk + "**  \n" +
+           "**Evidence SHA-256:** `" + hash + "`\n\n" +
+           "## 1. DPIA Assessment\n" + summary + "\n\n### Triggered Criteria (" + count + ")\n" +
+           (codes.length ? codes.map(c => "- **" + DPIA_META[c].title + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hint).join("\n") : "- None") +
+           "\n\n### Prior Consultation (Art. 36 RGPD)\n- " + art36Note +
+           (lia ? "\n\n## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)\n**Overall Verdict:** **" + lia.verdict + "** (" + lia.score + "/5)\n\n" +
+             "### Part 1 — Purpose Test (Finalidad legítima)\n- **Clear & Lawful Legitimate Interest:** " + yn(lia.purpose_clear) + "\n\n" +
+             "### Part 2 — Necessity Test (Necesidad)\n- **Strictly Necessary (No Less Intrusive Alternative):** " + yn(lia.strictly_necessary) + "\n\n" +
+             "### Part 3 — Balancing Test (Juicio de Ponderación)\n- **Reasonable Expectation:** " + yn(lia.reasonable_expectation) + "\n- **Low Impact / Safeguards Applied:** " + yn(lia.low_impact_or_mitigated) + "\n- **Easy Opt-Out (Art. 21 RGPD):** " + yn(lia.opt_out_available) + "\n" +
+             (lia.note ? "- **Justification Note:** " + lia.note + "\n" : "") : "\n"));
 
       document.getElementById("dpia-result").innerHTML =
         "<div class='" + cls + "'>" + escapeHtml(summary) + "</div>" + riskBanner + liaBanner + "<pre>" + escapeHtml(lastDpiaMd) + "</pre>";
@@ -1063,58 +1115,90 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       document.getElementById("btn-dpia-json").style.display = "inline-block";
     }
 
-    function downloadDpiaMd() { if (lastDpiaMd) triggerDownload("dpia_lia_triage.md", lastDpiaMd, "text/markdown"); }
-    function downloadDpiaJson() { if (lastDpiaJson) triggerDownload("dpia_lia_triage.json", JSON.stringify(lastDpiaJson, null, 2), "application/json"); }
+    function downloadDpiaMd() {
+      if (!lastDpiaMd) return;
+      const raw = (lastDpiaJson && (lastDpiaJson.controller && !["Not specified", "No especificado"].includes(lastDpiaJson.controller) ? lastDpiaJson.controller : lastDpiaJson.activity_name)) || "dpia";
+      const slug = slugifyEntity(raw, "dpia");
+      triggerDownload(slug + "_" + (currentLang === "es" ? "triaje_eipd_lia.md" : "dpia_lia_triage.md"), lastDpiaMd, "text/markdown");
+    }
+    function downloadDpiaJson() {
+      if (!lastDpiaJson) return;
+      const raw = (lastDpiaJson.controller && !["Not specified", "No especificado"].includes(lastDpiaJson.controller)) ? lastDpiaJson.controller : lastDpiaJson.activity_name;
+      const slug = slugifyEntity(raw, "dpia");
+      triggerDownload(slug + "_" + (currentLang === "es" ? "triaje_eipd_lia.json" : "dpia_lia_triage.json"), JSON.stringify(lastDpiaJson, null, 2), "application/json");
+    }
 
     // --- TAB 3: CLIENT-SIDE FIRST-LAYER & ROPA BUILDER ---
     let lastRopa = null;
 
     async function generateRopaClient() {
-      const ctrl = document.getElementById("fl-controller").value.trim() || "[Responsable del Tratamiento]";
+      const es = currentLang === "es";
+      const ctrl = document.getElementById("fl-controller").value.trim() || (es ? "[Responsable del Tratamiento]" : "[Data Controller]");
       const dpo = document.getElementById("fl-dpo").value.trim();
-      const purp = document.getElementById("fl-purpose").value.trim() || "[Finalidad del Tratamiento]";
+      const purp = document.getElementById("fl-purpose").value.trim() || (es ? "[Finalidad del Tratamiento]" : "[Processing Purpose]");
       const basis = document.getElementById("fl-basis").value;
-      const rec = document.getElementById("fl-recipients").value.trim() || "No se cederán datos a terceros, salvo obligación legal.";
-      const transfers = document.getElementById("fl-transfers").value.trim() || "No previstas";
-      const rights = document.getElementById("fl-rights").value.trim() || "[email@empresa.com]";
-      const retention = document.getElementById("fl-retention").value.trim() || "Durante el tiempo estrictamente necesario y plazos legales.";
-      const datacat = document.getElementById("fl-datacat").value.trim() || "Datos identificativos y de contacto";
+      const rec = document.getElementById("fl-recipients").value.trim() || (es ? "No se cederán datos a terceros, salvo obligación legal." : "No data will be shared with third parties, except under legal obligation.");
+      const transfers = document.getElementById("fl-transfers").value.trim() || (es ? "No previstas" : "None envisaged");
+      const rights = document.getElementById("fl-rights").value.trim() || (es ? "[email@empresa.com]" : "[privacy@company.com]");
+      const retention = document.getElementById("fl-retention").value.trim() || (es ? "Durante el tiempo estrictamente necesario y plazos legales." : "For the time strictly necessary and statutory retention periods.");
+      const datacat = document.getElementById("fl-datacat").value.trim() || (es ? "Datos identificativos y de contacto" : "Identifying and contact data");
       const url = document.getElementById("fl-url").value.trim() || "https://example.com/politica-de-privacidad/";
 
-      const dpoHtml = dpo ? "<br>\n  <strong>Delegado de Protección de Datos (DPO):</strong> " + escapeHtml(dpo) : "";
-      const htmlBlock =
-        '<div class="rgpd-first-layer">\n' +
-        "  <p><strong>Información básica sobre protección de datos:</strong><br>\n" +
-        "  <strong>Responsable:</strong> " + escapeHtml(ctrl) + dpoHtml + "<br>\n" +
-        "  <strong>Finalidad:</strong> " + escapeHtml(purp) + "<br>\n" +
-        "  <strong>Legitimación:</strong> " + escapeHtml(basis) + "<br>\n" +
-        "  <strong>Destinatarios:</strong> " + escapeHtml(rec) + "<br>\n" +
-        "  <strong>Derechos:</strong> Acceder, rectificar y suprimir los datos, así como otros derechos, escribiendo a " + escapeHtml(rights) + ".<br>\n" +
-        '  <strong>Información adicional:</strong> Consulte nuestra <a href="' + escapeHtml(url) + '">Política de Privacidad</a>.</p>\n' +
-        "</div>";
+      const htmlBlock = es
+        ? ('<div class="rgpd-first-layer">\n' +
+           "  <p><strong>Información básica sobre protección de datos:</strong><br>\n" +
+           "  <strong>Responsable:</strong> " + escapeHtml(ctrl) + (dpo ? "<br>\n  <strong>Delegado de Protección de Datos (DPO):</strong> " + escapeHtml(dpo) : "") + "<br>\n" +
+           "  <strong>Finalidad:</strong> " + escapeHtml(purp) + "<br>\n" +
+           "  <strong>Legitimación:</strong> " + escapeHtml(basis) + "<br>\n" +
+           "  <strong>Destinatarios:</strong> " + escapeHtml(rec) + "<br>\n" +
+           "  <strong>Derechos:</strong> Acceder, rectificar y suprimir los datos, así como otros derechos, escribiendo a " + escapeHtml(rights) + ".<br>\n" +
+           '  <strong>Información adicional:</strong> Consulte nuestra <a href="' + escapeHtml(url) + '">Política de Privacidad</a>.</p>\n' +
+           "</div>")
+        : ('<div class="rgpd-first-layer">\n' +
+           "  <p><strong>Basic Data Protection Information (Art. 13 GDPR):</strong><br>\n" +
+           "  <strong>Controller:</strong> " + escapeHtml(ctrl) + (dpo ? "<br>\n  <strong>Data Protection Officer (DPO):</strong> " + escapeHtml(dpo) : "") + "<br>\n" +
+           "  <strong>Purpose:</strong> " + escapeHtml(purp) + "<br>\n" +
+           "  <strong>Legal Basis:</strong> " + escapeHtml(basis) + "<br>\n" +
+           "  <strong>Recipients:</strong> " + escapeHtml(rec) + "<br>\n" +
+           "  <strong>Rights:</strong> Access, rectify, and erase your data, as well as other GDPR rights, by contacting " + escapeHtml(rights) + ".<br>\n" +
+           '  <strong>Additional Information:</strong> See our full <a href="' + escapeHtml(url) + '">Privacy Policy</a>.</p>\n' +
+           "</div>");
 
       const hash = await sha256Hex(JSON.stringify({ ctrl, dpo, purp, basis, rec, transfers, rights, retention, datacat, url }));
-      const ropaMd =
-        "# Registro de Actividades de Tratamiento (Art. 30 RGPD / Art. 31 LOPDGDD)\n" +
-        "**Huella SHA-256 (Art. 5.2 RGPD):** `" + hash + "`\n\n" +
-        "| Campo Art. 30 RGPD | Detalle |\n|---|---|\n" +
-        "| **Responsable** | " + ctrl + " |\n" +
-        "| **Contacto DPO** | " + (dpo || "N/A") + " |\n" +
-        "| **Finalidad** | " + purp + " |\n" +
-        "| **Base jurídica** | " + basis + " |\n" +
-        "| **Categorías de datos** | " + datacat + " |\n" +
-        "| **Destinatarios** | " + rec + " |\n" +
-        "| **Transferencias internacionales** | " + transfers + " |\n" +
-        "| **Conservación** | " + retention + " |\n" +
-        "| **Canal de derechos** | " + rights + " |\n" +
-        "| **Política (2.ª capa)** | " + url + " |\n";
+      const ropaMd = es
+        ? ("# Registro de Actividades de Tratamiento (Art. 30 RGPD / Art. 31 LOPDGDD)\n" +
+           "**Huella SHA-256 (Art. 5.2 RGPD):** `" + hash + "`\n\n" +
+           "| Campo Art. 30 RGPD | Detalle |\n|---|---|\n" +
+           "| **Responsable** | " + ctrl + " |\n" +
+           "| **Contacto DPO** | " + (dpo || "N/A") + " |\n" +
+           "| **Finalidad** | " + purp + " |\n" +
+           "| **Base jurídica** | " + basis + " |\n" +
+           "| **Categorías de datos** | " + datacat + " |\n" +
+           "| **Destinatarios** | " + rec + " |\n" +
+           "| **Transferencias internacionales** | " + transfers + " |\n" +
+           "| **Conservación** | " + retention + " |\n" +
+           "| **Canal de derechos** | " + rights + " |\n" +
+           "| **Política (2.ª capa)** | " + url + " |\n")
+        : ("# Record of Processing Activities (ROPA — Art. 30 GDPR)\n" +
+           "**Integrity Hash SHA-256 (Art. 5.2 GDPR):** `" + hash + "`\n\n" +
+           "| Art. 30 GDPR Field | Details |\n|---|---|\n" +
+           "| **Data Controller** | " + ctrl + " |\n" +
+           "| **DPO Contact** | " + (dpo || "N/A") + " |\n" +
+           "| **Processing Purpose** | " + purp + " |\n" +
+           "| **Legal Basis** | " + basis + " |\n" +
+           "| **Data Categories** | " + datacat + " |\n" +
+           "| **Recipients** | " + rec + " |\n" +
+           "| **International Transfers** | " + transfers + " |\n" +
+           "| **Retention Period** | " + retention + " |\n" +
+           "| **Rights Channel** | " + rights + " |\n" +
+           "| **Privacy Policy (2nd Layer)** | " + url + " |\n");
 
       const csvEscape = v => '"' + String(v).replace(/"/g, '""') + '"';
       const ropaCsv =
         "controller,dpo,purpose,legal_basis,data_categories,recipients,transfers,retention,rights_contact,policy_url,record_sha256\n" +
         [ctrl, dpo || "N/A", purp, basis, datacat, rec, transfers, retention, rights, url, hash].map(csvEscape).join(",");
 
-      lastRopa = { htmlBlock, ropaMd, ropaCsv };
+      lastRopa = { ctrl, htmlBlock, ropaMd, ropaCsv };
       document.getElementById("fl-output").style.display = "block";
       document.getElementById("fl-html").textContent = htmlBlock;
       document.getElementById("fl-ropa").textContent = ropaMd;
@@ -1123,9 +1207,21 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       document.getElementById("btn-ropa-csv").style.display = "inline-block";
     }
 
-    function downloadRopaHtml() { if (lastRopa) triggerDownload("first_layer_notice.html", lastRopa.htmlBlock, "text/html"); }
-    function downloadRopaMd() { if (lastRopa) triggerDownload("ropa_art30_entry.md", lastRopa.ropaMd, "text/markdown"); }
-    function downloadRopaCsv() { if (lastRopa) triggerDownload("ropa_art30_entry.csv", lastRopa.ropaCsv, "text/csv"); }
+    function downloadRopaHtml() {
+      if (!lastRopa) return;
+      const slug = slugifyEntity(lastRopa.ctrl, "empresa");
+      triggerDownload(slug + "_" + (currentLang === "es" ? "primera_capa.html" : "first_layer_notice.html"), lastRopa.htmlBlock, "text/html");
+    }
+    function downloadRopaMd() {
+      if (!lastRopa) return;
+      const slug = slugifyEntity(lastRopa.ctrl, "empresa");
+      triggerDownload(slug + "_" + (currentLang === "es" ? "rat_art30.md" : "ropa_art30.md"), lastRopa.ropaMd, "text/markdown");
+    }
+    function downloadRopaCsv() {
+      if (!lastRopa) return;
+      const slug = slugifyEntity(lastRopa.ctrl, "empresa");
+      triggerDownload(slug + "_" + (currentLang === "es" ? "rat_art30.csv" : "ropa_art30.csv"), lastRopa.ropaCsv, "text/csv");
+    }
   </script>
 </body>
 </html>
