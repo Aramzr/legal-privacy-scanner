@@ -126,6 +126,9 @@ class TestDeepAuditV03(unittest.TestCase):
         self.assertGreaterEqual(len(xc.eipd_triggers), 3)
         self.assertGreaterEqual(len(xc.jurisdictional_alerts), 4)
         self.assertEqual(len(xc.evidence_bundle_sha256), 64)
+        from legal_scanner.dpia_triage import CRITERIA_BY_CODE
+        self.assertTrue(all(code in CRITERIA_BY_CODE for code in xc.dpia_suggested_triggers))
+        self.assertIn("international_or_exclusion", xc.dpia_suggested_triggers)
 
         # Stack-aware report must reference Google Workspace, NOT SharePoint/MS365
         md = format_markdown_report("https://tramites.ejemplo-portal.invalid/es/politica-de-privacidad", rubric, infra=infra, cross_check=xc)

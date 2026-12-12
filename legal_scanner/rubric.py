@@ -50,6 +50,7 @@ class CrossCheckResult:
     policy_only_vendors: List[str] = field(default_factory=list)
     eipd_triggers: List[str] = field(default_factory=list)
     jurisdictional_alerts: List[str] = field(default_factory=list)
+    dpia_suggested_triggers: List[str] = field(default_factory=list)
     evidence_bundle_sha256: str = ""
 
     def to_dict(self) -> dict:
@@ -580,12 +581,26 @@ def cross_check_policy_vs_infra(
             f"Transferencias a EE. UU. sin garantías Cap. V RGPD documentadas ({', '.join(us_vendors[:6])}): exigir DPF activo + respaldo SCC 2021 + TIA ante el recurso pendiente en TJUE (C-703/25 P)."
         )
 
+    dpia_suggested: List[str] = []
+    joined_triggers = " ".join(eipd_triggers + jurisdictional_alerts).lower()
+    if (tech and tech.trackers_detected) or any(k in joined_triggers for k in ("perfil", "seguimiento", "clarity", "pixel", "analytics")):
+        dpia_suggested.append("profiling")
+    if any(k in joined_triggers for k in ("art. 9", "especialmente protegidos", "salud", "pasaporte", "biométric")):
+        dpia_suggested.append("sensitive_data")
+    if "gran escala" in joined_triggers:
+        dpia_suggested.append("large_scale")
+    if any(k in joined_triggers for k in ("combinación", "cruce", "datasets")):
+        dpia_suggested.append("dataset_matching")
+    if us_vendors or any(k in joined_triggers for k in ("transferencia", "cap. v", "cuba", "ofac", "ee. uu.")):
+        dpia_suggested.append("international_or_exclusion")
+
     result = CrossCheckResult(
         disclosed_vendors=disclosed,
         undisclosed_vendors=undisclosed,
         policy_only_vendors=policy_only,
         eipd_triggers=eipd_triggers,
         jurisdictional_alerts=jurisdictional_alerts,
+        dpia_suggested_triggers=dpia_suggested,
         evidence_bundle_sha256="",
     )
     bundle_payload = {

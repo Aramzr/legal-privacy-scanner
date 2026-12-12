@@ -352,6 +352,8 @@ HTML_APP = r"""<!DOCTYPE html>
           <div class="row" style="margin-top:0;margin-bottom:1rem;">
             <button class="btn btn-secondary" data-i18n="dl_md" onclick="downloadMarkdown()">Download Markdown Report (.md)</button>
             <button class="btn btn-secondary" data-i18n="dl_json" onclick="downloadJson()">Download JSON Evidence (.json)</button>
+            <button class="btn" onclick="sendToDpia()">Send Findings &rarr; DPIA Triage</button>
+            <button class="btn btn-secondary" onclick="sendToRopa()">Send &rarr; First-Layer / ROPA</button>
           </div>
           <div id="res-redflags"></div>
           <div id="res-infra"></div>
@@ -814,6 +816,53 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
           tbody.appendChild(tr);
         });
       }
+    }
+
+    function sendToDpia() {
+      if (!lastPayload) return;
+      const target = (lastPayload.infra && lastPayload.infra.domain) ||
+        (lastPayload.tech && lastPayload.tech.final_url) ||
+        document.getElementById("scan-url").value.trim() || "Web Processing Activity";
+      document.getElementById("dpia-name").value = "Web & Portal: " + target;
+
+      const suggested = new Set(
+        (lastPayload.cross_check && lastPayload.cross_check.dpia_suggested_triggers) || []
+      );
+      if (lastPayload.tech && lastPayload.tech.trackers_detected && lastPayload.tech.trackers_detected.length) {
+        suggested.add("profiling");
+      }
+      document.querySelectorAll("#dpia-checks input").forEach(cb => {
+        cb.checked = suggested.has(cb.value);
+      });
+      if (suggested.size >= 2) {
+        document.getElementById("dpia-likelihood").value = "high";
+      }
+      const tabBtn = document.querySelectorAll(".tab-btn")[1];
+      switchTab("dpia", tabBtn);
+    }
+
+    function sendToRopa() {
+      if (!lastPayload) return;
+      const url = (lastPayload.tech && lastPayload.tech.final_url) || document.getElementById("scan-url").value.trim();
+      if (url) document.getElementById("fl-url").value = url;
+
+      const vendors = [];
+      if (lastPayload.infra && lastPayload.infra.detected_vendors) {
+        lastPayload.infra.detected_vendors.forEach(v => vendors.push(v.name));
+      }
+      if (lastPayload.tech && lastPayload.tech.trackers_detected) {
+        lastPayload.tech.trackers_detected.forEach(t => { if (!vendors.includes(t)) vendors.push(t); });
+      }
+      if (vendors.length) {
+        document.getElementById("fl-recipients").value = "Encargados tecnológicos detectados: " + vendors.join(", ");
+      }
+      const hasUs = lastPayload.infra && lastPayload.infra.detected_vendors &&
+        lastPayload.infra.detected_vendors.some(v => (v.jurisdiction || "").includes("US"));
+      if (hasUs) {
+        document.getElementById("fl-transfers").value = "EE. UU. — EU-US Data Privacy Framework (DPF) + SCC";
+      }
+      const tabBtn = document.querySelectorAll(".tab-btn")[2];
+      switchTab("firstlayer", tabBtn);
     }
 
     function escapeHtml(s) {
