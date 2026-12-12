@@ -28,6 +28,9 @@ TRACKER_SIGNATURES = {
     "WonderPush": r"cdn\.by\.wonderpush\.com|wonderpush",
     "Tawk.to": r"embed\.tawk\.to|Tawk_API",
     "Brevo (Sendinblue)": r"sibautomation\.com|brevo\.com|sendinblue",
+    "Matomo": r"matomo\.js|piwik\.js|\b_paq\.push\b|matomo\.cloud",
+    "VWO (Visual Website Optimizer)": r"dev\.visualwebsiteoptimizer\.com|visualwebsiteoptimizer\.com|\b_vwo_code\b",
+    "Snowplow": r"snowplowanalytics|snowplow\.js|\bwindow\.snowplow\b|/sp\.js\b",
 }
 
 CMP_SIGNATURES = {
@@ -111,7 +114,10 @@ _COOKIE_RULES: List[Tuple[str, str, str]] = [
     (r"^(?:_ga|_ga_|_gid|_gat|_gac_)", "analytics", "Google Analytics"),
     (r"^(?:_clck|_clsk|clck|clsk|anonchk|sm|mruid)$", "analytics", "Microsoft Clarity"),
     (r"^(?:_hj|_hjid|_hjsession)", "analytics", "Hotjar"),
-    (r"^(?:_pk_id|_pk_ses|ajs_|mp_|_ym_|amplitude_)", "analytics", "Web Analytics"),
+    (r"^(?:_pk_id|_pk_ses|_pk_ref|_pk_cvar)", "analytics", "Matomo"),
+    (r"^(?:_vwo_|_vis_opt_)", "analytics", "VWO (Visual Website Optimizer)"),
+    (r"^(?:_sp_id|_sp_ses|sp$)", "analytics", "Snowplow"),
+    (r"^(?:ajs_|mp_|_ym_|amplitude_)", "analytics", "Web Analytics"),
     (r"^(?:_fbp|_fbc|fr|sb|datr)$", "marketing", "Meta / Facebook"),
     (r"^(?:_gcl_|ide|nid|dsid|flc|aid|taid|exchange_uid)", "marketing", "Google Ads / DoubleClick"),
     (r"^(?:_uet|_uetsid|_uetvid|muid)$", "marketing", "Microsoft Advertising"),

@@ -135,6 +135,60 @@ class TestTechAuditNestedCrawl(unittest.TestCase):
         self.assertEqual(by_name["_fbp"].category, "marketing")
         self.assertTrue(any("SameSite=None" in i for i in by_name["_fbp"].issues))
 
+    def test_matomo_vwo_snowplow_and_detailed_recommendations(self) -> None:
+        import re
+        from legal_scanner.report import format_markdown_report
+        from legal_scanner.tech_audit import TRACKER_SIGNATURES, TechAuditResult, analyze_set_cookie_headers
+
+        sample_html = (
+            '<script src="https://cdn.example.es/matomo.js"></script>'
+            '<script src="https://dev.visualwebsiteoptimizer.com/j.php"></script>'
+            '<script src="https://cdn.example.es/sp.js"></script>'
+        )
+        matched = [name for name, pat in TRACKER_SIGNATURES.items() if re.search(pat, sample_html, re.I)]
+        self.assertIn("Matomo", matched)
+        self.assertIn("VWO (Visual Website Optimizer)", matched)
+        self.assertIn("Snowplow", matched)
+
+        cookies = analyze_set_cookie_headers(
+            [
+                "_pk_id.1.abcd=123; Path=/; Secure",
+                "_vwo_uuid_v2=xyz; Path=/; Secure",
+                "_sp_id.1234=999; Path=/; Secure",
+            ],
+            is_https=True,
+        )
+        by_vendor = {c.vendor for c in cookies}
+        self.assertEqual(by_vendor, {"Matomo", "VWO (Visual Website Optimizer)", "Snowplow"})
+
+        tech = TechAuditResult(
+            url="https://ejemplo.es",
+            final_url="https://ejemplo.es",
+            status_code=200,
+            https=True,
+            sha256_16="0123456789abcdef",
+            bytes_length=1024,
+            security_headers={"Content-Security-Policy": False, "Strict-Transport-Security": False},
+            pre_consent_cookies=[c.name for c in cookies],
+            trackers_detected=matched,
+            cmps_detected=[],
+            form_count=1,
+            checkbox_count=0,
+            privacy_links=[],
+            extracted_text="",
+            cookie_analysis=cookies,
+        )
+        md_es = format_markdown_report("ejemplo.es", tech=tech, lang="es")
+        self.assertIn("## 7. Plan Detallado de Recomendaciones", md_es)
+        self.assertIn("Tracker `Matomo`", md_es)
+        self.assertIn("Tracker `VWO (Visual Website Optimizer)`", md_es)
+        self.assertIn("Tracker `Snowplow`", md_es)
+        self.assertIn("Cabecera HTTP ausente `Content-Security-Policy`", md_es)
+
+        md_en = format_markdown_report("example.com", tech=tech, lang="en")
+        self.assertIn("## 7. Detailed Remediation Recommendations", md_en)
+        self.assertIn("Missing HTTP Header `Strict-Transport-Security`", md_en)
+
 
 if __name__ == "__main__":
     unittest.main()

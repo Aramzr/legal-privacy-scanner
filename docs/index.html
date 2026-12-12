@@ -1144,6 +1144,14 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       });
 
       const hash = await sha256Hex(clean);
+      const gaps = criteria.filter(c => c.score < 2);
+      const recLinesEs = [];
+      gaps.forEach(c => recLinesEs.push("- **[" + (c.score === 0 ? "CRÍTICA" : "MEDIA") + "] " + c.code.toUpperCase() + " · " + c.name + " (" + c.score + "/2):** " + c.rec));
+      redFlags.forEach(r => recLinesEs.push("- **[ALERTA CRÍTICA]** " + r + " → Subsanar de inmediato antes de publicar o defender cumplimiento Art. 5.2 RGPD."));
+      const recLinesEn = [];
+      gaps.forEach(c => recLinesEn.push("- **[" + (c.score === 0 ? "CRITICAL" : "MEDIUM") + "] " + c.code.toUpperCase() + " · " + c.name + " (" + c.score + "/2):** " + c.rec));
+      redFlags.forEach(r => recLinesEn.push("- **[CRITICAL RED FLAG]** " + r + " → Remediate immediately to uphold Art. 5.2 GDPR accountability."));
+
       lastPolicyJson = { target: label, index_100: index100, total_score: totalScore, maturity_band: band, red_flags: redFlags, criteria, sha256: hash };
       lastPolicyMd = es
         ? ("# Diagnóstico de Política de Privacidad RGPD / LOPDGDD: " + label + "\n\n" +
@@ -1152,14 +1160,18 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
            "## Alertas Críticas (" + redFlags.length + " Red Flags)\n" +
            (redFlags.length ? redFlags.map(r => "- ⚠️ " + r).join("\n") : "- Ninguna") + "\n\n" +
            "## Rúbrica de 12 Criterios\n| Criterio | Puntuación | Acción Recomendada |\n|---|---:|---|\n" +
-           criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n")
+           criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n\n" +
+           "## Plan Detallado de Recomendaciones (Por Cada Hallazgo)\n" +
+           (recLinesEs.length ? recLinesEs.join("\n") : "- Sin brechas críticas detectadas. Conservar esta huella SHA-256 como evidencia Art. 5.2 RGPD.") + "\n")
         : ("# GDPR / LOPDGDD Privacy Policy Diagnostic: " + label + "\n\n" +
            "**Maturity Index:** **" + index100 + "/100** (" + totalScore + "/24 points) — *" + band + "*  \n" +
            "**Text SHA-256:** `" + hash + "`\n\n" +
            "## Red Flags (" + redFlags.length + ")\n" +
            (redFlags.length ? redFlags.map(r => "- ⚠️ " + r).join("\n") : "- None") + "\n\n" +
            "## 12-Point Rubric\n| Criterion | Score | Recommended Action |\n|---|---:|---|\n" +
-           criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n");
+           criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n\n" +
+           "## Detailed Remediation Recommendations (Per Finding)\n" +
+           (recLinesEn.length ? recLinesEn.join("\n") : "- No critical gaps detected. Preserve this SHA-256 hash as Art. 5.2 GDPR accountability evidence.") + "\n");
     }
 
     function downloadPolicyMd() {

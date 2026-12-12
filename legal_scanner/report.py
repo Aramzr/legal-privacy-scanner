@@ -341,7 +341,6 @@ def format_markdown_report(
                 "- **Step 2 — Technical Governance & Continuous Evidence:** "
                 "Enforce strict SPF/DMARC, DLP and access controls, document Chapter V international transfers (DPF + SCC), "
                 "and preserve SHA-256 audit evidence (Art. 5.2 GDPR).",
-                "",
             ]
         )
     else:
@@ -353,7 +352,153 @@ def format_markdown_report(
                 "Remediación al 100/100 de la suite legal, control de trackers previos al consentimiento, "
                 "cierre de brechas de DNS/TLS/HSTS y regularización de todos los subencargados detectados en DNS (Art. 28 RGPD).",
                 f"- **Paso 2 — Gobernanza Técnica y Evidencia Continua:** {roadmap_step2}",
-                "",
             ]
         )
+
+    md.extend(_build_detailed_recommendations(rubric=rubric, tech=tech, infra=infra, cross_check=cross_check, en=en))
+    md.append("")
     return "\n".join(md)
+
+
+_TRACKER_ADVICE_ES = {
+    "Matomo": "Verificar si está configurado en modo cookieless y autoalojado (único caso exento de consentimiento según AEPD/CNIL). Si dispara cookies `_pk_id`/`_pk_ses` o usa Matomo Cloud, exigir consentimiento previo (Art. 22.2 LSSI), firmar DPA Art. 28 y declararlo en la política.",
+    "VWO (Visual Website Optimizer)": "Herramienta de A/B testing y grabaciones de sesión (*session replay*): exige **consentimiento previo obligatorio** antes de cargar el script, exclusión estricta de campos sensibles/pagos (riesgo PII/PCI-DSS), contrato Art. 28 y verificación de transferencias internacionales Cap. V.",
+    "Snowplow": "Motor de telemetría granular y perfilado comportamental: exige consentimiento previo para analítica/perfilado, transparencia detallada en Art. 13, contrato Art. 28 (si es gestionado) y evaluar si dispara **EIPD obligatoria (Art. 35 RGPD)** por perfilado o gran escala.",
+    "Microsoft Clarity": "Grabaciones de sesión (*session replay*): bloquear su carga hasta consentimiento expreso, enmascarar campos de formularios/pagos/DNI, firmar DPA Art. 28 y documentar transferencia EE. UU. (EU-US DPF / SCC).",
+    "Hotjar": "Mapas de calor y grabaciones de sesión: requerir consentimiento previo, activar supresión automática de PII en pantalla, formalizar Art. 28 y listar en política de cookies.",
+    "Google Analytics / GA4": "Configurar Google Consent Mode v2 con bloqueo previo real (sin cookies `_ga` antes de aceptar), activar anonimización/retención mínima, aceptar DPA de Google y documentar transferencia UE-EE. UU. (EU-US DPF).",
+    "Google Tag Manager": "Auditar todas las etiquetas internas del contenedor GTM para asegurar que ninguna etiqueta de analítica o publicidad se dispara antes de la señal positiva del CMP.",
+    "Meta / Facebook Pixel": "Tracker publicitario de alto riesgo: bloquear estrictamente antes del consentimiento expreso (Art. 22.2 LSSI), regularizar corresponsabilidad/encargo con Meta y declarar transferencias Cap. V.",
+}
+
+_TRACKER_ADVICE_EN = {
+    "Matomo": "Verify whether Matomo is configured strictly cookieless and self-hosted (the only consent-exempt configuration under CNIL/AEPD guidance). If it sets `_pk_id`/`_pk_ses` or uses Matomo Cloud, require prior consent (ePrivacy/LSSI), sign an Art. 28 DPA, and disclose it in the policy.",
+    "VWO (Visual Website Optimizer)": "A/B testing and session replay tool: requires **mandatory prior consent** before script execution, strict masking of payment/PII fields, an Art. 28 DPA, and Chapter V transfer review.",
+    "Snowplow": "Granular event telemetry and behavioral profiling pipeline: requires prior consent, explicit Art. 13 disclosure, Art. 28 governance, and a **DPIA (Art. 35 GDPR)** review for profiling/large-scale tracking.",
+    "Microsoft Clarity": "Session replay tool: block until explicit consent, mask sensitive form/payment fields, execute an Art. 28 DPA, and document US transfers (EU-US DPF / SCC).",
+    "Hotjar": "Heatmaps & session recordings: gate behind explicit consent, enable strict PII masking, document Art. 28 processor terms, and disclose in cookie policy.",
+    "Google Analytics / GA4": "Configure Google Consent Mode v2 with real pre-consent blocking (no `_ga` cookies before opt-in), minimize retention, accept Google's DPA, and disclose EU-US DPF transfer safeguards.",
+    "Google Tag Manager": "Audit all tags inside the GTM container to confirm no analytics/advertising tags fire before an affirmative CMP consent signal.",
+    "Meta / Facebook Pixel": "High-risk advertising tracker: strictly block prior to explicit opt-in consent, clarify joint-controllership/processor terms with Meta, and disclose Chapter V transfers.",
+}
+
+_HEADER_ADVICE_ES = {
+    "Strict-Transport-Security": "Añadir `Strict-Transport-Security: max-age=31536000; includeSubDomains` en el servidor web/CDN para impedir ataques downgrade a HTTP.",
+    "Content-Security-Policy": "Definir una cabecera `Content-Security-Policy (CSP)` restrictiva que limite los dominios autorizados a ejecutar scripts (mitiga XSS y *Magecart*/skimming).",
+    "X-Content-Type-Options": "Configurar `X-Content-Type-Options: nosniff` para evitar ataques de MIME-sniffing.",
+    "X-Frame-Options": "Configurar `X-Frame-Options: SAMEORIGIN` (o `frame-ancestors 'self'` en CSP) para impedir *clickjacking* sobre formularios.",
+    "Referrer-Policy": "Configurar `Referrer-Policy: strict-origin-when-cross-origin` para evitar fugas de URLs o parámetros sensibles hacia terceros.",
+}
+
+_HEADER_ADVICE_EN = {
+    "Strict-Transport-Security": "Add `Strict-Transport-Security: max-age=31536000; includeSubDomains` at the web server/CDN to prevent HTTP downgrade attacks.",
+    "Content-Security-Policy": "Deploy a restrictive `Content-Security-Policy (CSP)` limiting script origins (mitigates XSS and client-side skimming).",
+    "X-Content-Type-Options": "Set `X-Content-Type-Options: nosniff` to block MIME-type sniffing.",
+    "X-Frame-Options": "Set `X-Frame-Options: SAMEORIGIN` (or CSP `frame-ancestors 'self'`) to prevent form clickjacking.",
+    "Referrer-Policy": "Set `Referrer-Policy: strict-origin-when-cross-origin` to prevent leaking URL paths/tokens to third parties.",
+}
+
+
+def _build_detailed_recommendations(
+    rubric: Optional[RubricReport],
+    tech: Optional[TechAuditResult],
+    infra: Optional[InfraAuditResult],
+    cross_check: Optional[CrossCheckResult],
+    en: bool,
+) -> List[str]:
+    """Build an exhaustive, per-finding remediation guide for every gap detected."""
+    out: List[str] = [
+        "",
+        "## 7. Detailed Remediation Recommendations (Per Finding)" if en else "## 7. Plan Detallado de Recomendaciones (Por Cada Hallazgo)",
+    ]
+    has_any = False
+
+    # 7.1 Documentary rubric gaps + red flags
+    if rubric is not None:
+        gaps = [c for c in rubric.criteria if c.score < 2]
+        if gaps or rubric.red_flags:
+            has_any = True
+            out.append("")
+            out.append("### 7.1. Privacy Policy & Legal Notice (Art. 13/14 GDPR & LOPDGDD)" if en else "### 7.1. Política de Privacidad y Textos Legales (Art. 13/14 RGPD y LOPDGDD)")
+            for c in gaps:
+                prio = ("CRITICAL" if en else "CRÍTICA") if c.score == 0 else ("MEDIUM" if en else "MEDIA")
+                out.append(f"- **[{prio}] {c.code.upper()} · {c.name} ({c.score}/2):** {c.recommendation}")
+            for rf in rubric.red_flags:
+                out.append(
+                    f"- **[{'CRITICAL RED FLAG' if en else 'ALERTA CRÍTICA'}]** {rf} → "
+                    + ("Remediate immediately before publishing or defending compliance under Art. 5.2 GDPR." if en else "Subsanar con carácter inmediato para evitar sanción directa de la AEPD y poder acreditar cumplimiento Art. 5.2 RGPD.")
+                )
+
+    # 7.2 Cookies, Trackers, CMP & HTTP Headers
+    if tech is not None and not tech.error:
+        tracker_advice = _TRACKER_ADVICE_EN if en else _TRACKER_ADVICE_ES
+        header_advice = {k.lower(): v for k, v in (_HEADER_ADVICE_EN if en else _HEADER_ADVICE_ES).items()}
+        risky_cookies = [ck for ck in tech.cookie_analysis if ck.issues]
+        missing_headers = [h for h, ok in (tech.security_headers or {}).items() if not ok]
+        if tech.trackers_detected or risky_cookies or missing_headers or (tech.trackers_detected and not tech.cmps_detected):
+            has_any = True
+            out.append("")
+            out.append("### 7.2. Cookies, Trackers, CMP & HTTP Security (ePrivacy/LSSI & Art. 32 GDPR)" if en else "### 7.2. Cookies, Trackers, CMP y Seguridad HTTP (Art. 22.2 LSSI y Art. 32 RGPD)")
+            if tech.trackers_detected and not tech.cmps_detected:
+                out.append(
+                    "- **[CRITICAL] Missing CMP:** Install a GDPR/AEPD-compliant Consent Management Platform (e.g. Cookiebot, Complianz, Didomi, OneTrust) with an equal-prominence 'Reject All' button in Layer 1 and verifiable consent logging."
+                    if en else
+                    "- **[CRÍTICA] Ausencia de CMP:** Implantar un gestor de consentimiento (Cookiebot, Complianz, Didomi, OneTrust, etc.) con botón «Rechazar todo» al mismo nivel visual en 1.ª capa y registro verificable del consentimiento."
+                )
+            for trk in tech.trackers_detected:
+                adv = tracker_advice.get(
+                    trk,
+                    "Verify prior consent gating (Art. 22.2 LSSI / ePrivacy), sign an Art. 28 DPA, and disclose vendor and retention in the cookie/privacy policy."
+                    if en else
+                    "Verificar bloqueo previo al consentimiento (Art. 22.2 LSSI), firmar contrato de encargo Art. 28 RGPD y declarar proveedor y finalidad en la política de cookies y privacidad.",
+                )
+                out.append(f"- **Tracker `{trk}`:** {adv}")
+            for ck in risky_cookies:
+                out.append(
+                    f"- **Cookie `{ck.name}` ({ck.category} · {ck.vendor}):** {'; '.join(ck.issues)} → "
+                    + ("Block prior to opt-in consent if non-essential and enforce `Secure`, `HttpOnly`, and `SameSite=Lax/Strict`." if en else "Bloquear su descarga antes del consentimiento si no es estrictamente técnica y aplicar atributos `Secure`, `HttpOnly` y `SameSite=Lax/Strict`.")
+                )
+            for hdr in missing_headers:
+                out.append(f"- **{'Missing HTTP Header' if en else 'Cabecera HTTP ausente'} `{hdr}`:** {header_advice.get(hdr.lower(), 'Configure on web server/CDN (Art. 32 GDPR).')}")
+
+    # 7.3 Passive Infrastructure
+    if infra is not None and infra.findings:
+        has_any = True
+        out.append("")
+        out.append("### 7.3. Passive Infrastructure Hardening (DNS, TLS & Email Anti-Spoofing — Art. 32 GDPR)" if en else "### 7.3. Refuerzo de Infraestructura Pasiva (DNS, TLS y Correo — Art. 32 RGPD)")
+        for f in infra.findings:
+            out.append(f"- **[{f.severity}] {f.title}:** {f.recommendation}")
+
+    # 7.4 Undisclosed Vendors & Chapter V / DPIA
+    if cross_check is not None and (cross_check.undisclosed_vendors or cross_check.eipd_triggers or cross_check.jurisdictional_alerts):
+        has_any = True
+        out.append("")
+        out.append("### 7.4. Shadow Vendors, Chapter V Transfers & DPIA Obligations" if en else "### 7.4. Proveedores No Declarados, Transferencias Cap. V y EIPD")
+        for uv in cross_check.undisclosed_vendors:
+            is_us = "us" in str(uv.get("jurisdiction", "")).lower()
+            out.append(
+                f"- **{'Undisclosed Vendor' if en else 'Proveedor no declarado'} `{uv['name']}` ({uv['jurisdiction']}):** "
+                + (
+                    "Add to Privacy Policy & Art. 30 ROPA, execute Art. 28 DPA"
+                    + (", and document EU-US DPF / SCC 2021 + Transfer Impact Assessment (TIA)." if is_us else ".")
+                    if en else
+                    "Incorporar a la Política de Privacidad y al RAT (Art. 30), formalizar contrato de encargo Art. 28 RGPD"
+                    + (" y documentar garantía Cap. V (EU-US DPF / SCC 2021 + evaluación TIA)." if is_us else ".")
+                )
+            )
+        if cross_check.eipd_triggers:
+            out.append(
+                "- **[MANDATORY DPIA — Art. 35 GDPR]:** Complete a formal Data Protection Impact Assessment with DPO sign-off (Art. 35.2) before scaling or continuing high-risk processing; evaluate Art. 36 prior consultation if residual risk remains high."
+                if en else
+                "- **[EIPD OBLIGATORIA — Art. 35 RGPD]:** Completar una Evaluación de Impacto (EIPD) formal con dictamen del DPD (Art. 35.2) antes de continuar o escalar el tratamiento; si el riesgo residual sigue siendo alto, tramitar consulta previa ante la AEPD (Art. 36)."
+            )
+        for alert in cross_check.jurisdictional_alerts:
+            out.append(f"- **{'Jurisdictional Action' if en else 'Acción Jurisdiccional'}:** {alert}")
+
+    if not has_any:
+        out.append(
+            "- No critical findings detected in this automated scan. Maintain periodic reviews and preserve this SHA-256 report as Art. 5.2 GDPR accountability evidence."
+            if en else
+            "- No se detectaron hallazgos críticos en este escaneo automático. Mantener revisiones periódicas y conservar este informe con su huella SHA-256 como evidencia de responsabilidad proactiva (Art. 5.2 RGPD)."
+        )
+    return out
