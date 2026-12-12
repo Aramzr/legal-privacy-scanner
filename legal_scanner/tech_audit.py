@@ -118,12 +118,27 @@ _LEGAL_LINK_KEYWORDS = (
     "privacy",
     "proteccion-de-datos",
     "proteccion-datos",
+    "protecciondatos",
     "aviso-legal",
     "aviso_legal",
+    "avisolegal",
     "informacion-legal",
+    "condicioneslegales",
+    "condiciones-legales",
     "cookies",
+    "rgpd",
+    "gdpr",
+    "lopd",
 )
-_SKIP_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".css", ".js", ".zip", ".mp4")
+_FALLBACK_LEGAL_PATHS = (
+    "/politica-de-privacidad",
+    "/privacidad",
+    "/privacy-policy",
+    "/aviso-legal",
+    "/avisolegal",
+    "/politica-de-cookies",
+)
+_SKIP_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".css", ".js", ".zip", ".mp4", ".json", ".woff2")
 
 
 def _base_host(url: str) -> str:
@@ -148,11 +163,31 @@ def _same_site(base_url: str, candidate_url: str) -> bool:
 
 def _link_priority(url: str) -> int:
     low = url.lower()
-    if any(k in low for k in ("privacidad", "privacy", "proteccion")):
+    if any(k in low for k in ("privacidad", "privacy", "proteccion", "rgpd", "gdpr", "lopd")):
         return 0
-    if any(k in low for k in ("aviso", "legal")):
+    if any(k in low for k in ("aviso", "legal", "condiciones")):
         return 1
     return 2
+
+
+def _extract_embedded_legal_urls(html: str, base_url: str) -> List[str]:
+    """Extract legal/privacy URLs embedded in SSR JSON/JS payloads (e.g. &quot;href&quot;: &quot;...&quot;)."""
+    unescaped = (
+        html.replace("&quot;", '"')
+        .replace("\\/", "/")
+        .replace("\\u002f", "/")
+        .replace("\\u002F", "/")
+    )
+    found: List[str] = []
+    # Match absolute URLs or root-relative paths inside quotes
+    for m in re.finditer(r'["\'](https?://[^"\'\s<>\\]+|/[a-zA-Z0-9_./-]{4,120})["\']', unescaped):
+        raw_u = m.group(1)
+        full_u = urllib.parse.urldefrag(urllib.parse.urljoin(base_url, raw_u))[0]
+        path_low = urllib.parse.urlparse(full_u).path.lower()
+        if any(k in path_low for k in _LEGAL_LINK_KEYWORDS) and _same_site(base_url, full_u):
+            if full_u not in found:
+                found.append(full_u)
+    return found
 
 
 def _single_fetch(url: str, timeout: int, ctx: ssl.SSLContext) -> Tuple[Optional[bytes], str, int, Any, Optional[str], bool]:
@@ -183,7 +218,7 @@ def fetch_and_inspect(
     url: str,
     timeout: int = 12,
     follow_legal_links: bool = True,
-    max_pages: int = 5,
+    max_pages: int = 6,
 ) -> TechAuditResult:
     """Fetch a URL and run technical privacy, cookie, header, tracker, and nested legal-page checks."""
     if not url.startswith(("http://", "https://")):
@@ -239,21 +274,38 @@ def fetch_and_inspect(
             if clean_href not in privacy_links:
                 privacy_links.append(clean_href)
 
+    for emb_url in _extract_embedded_legal_urls(html, final_url):
+        if emb_url not in privacy_links:
+            privacy_links.append(emb_url)
+
     text_sections = [f"### PAGE: {final_url}\n" + "\n".join(inspector.text_chunks)]
     pages_crawled = [final_url]
     seen_urls = {urllib.parse.urldefrag(final_url)[0]}
 
     if follow_legal_links and max_pages > 1:
         candidates = [u for u in privacy_links if u not in seen_urls and _same_site(final_url, u)]
+        if len(candidates) < 2:
+            parsed_base = urllib.parse.urlparse(final_url)
+            root_base = f"{parsed_base.scheme}://{parsed_base.netloc}"
+            for p in _FALLBACK_LEGAL_PATHS:
+                fb = root_base + p
+                if fb not in seen_urls and fb not in candidates:
+                    candidates.append(fb)
         candidates.sort(key=_link_priority)
         sub_timeout = min(timeout, 8)
-        for sub_url in candidates[: max_pages - 1]:
+        for sub_url in candidates:
+            if len(pages_crawled) >= max_pages:
+                break
             if sub_url in seen_urls:
                 continue
             seen_urls.add(sub_url)
             sub_raw, sub_final, _, sub_headers, _, _ = _single_fetch(sub_url, sub_timeout, ctx)
             if sub_raw is None or sub_headers is None:
                 continue
+            sub_norm = urllib.parse.urldefrag(sub_final)[0]
+            if sub_norm in seen_urls and sub_norm != sub_url:
+                continue
+            seen_urls.add(sub_norm)
             sub_html = sub_raw.decode("utf-8", errors="replace")
             sub_insp = _HTMLInspector(sub_final)
             sub_insp.feed(sub_html)

@@ -96,6 +96,19 @@ class TestTechAuditNestedCrawl(unittest.TestCase):
         rubric_single = evaluate_policy_text(res_single.extracted_text)
         self.assertLess(rubric_single.index_100, 20.0)
 
+    def test_extracts_embedded_ssr_json_legal_links(self) -> None:
+        from legal_scanner.tech_audit import _extract_embedded_legal_urls
+
+        ssr_html = (
+            '<script id="state">{&quot;href&quot;:&quot;https://ejemplo.es/politicaprotecciondatos&quot;,'
+            '&quot;alt&quot;:&quot;/condicioneslegales&quot;,'
+            '&quot;ext&quot;:&quot;https://other.com/privacy&quot;}</script>'
+        )
+        urls = _extract_embedded_legal_urls(ssr_html, "https://ejemplo.es/")
+        self.assertIn("https://ejemplo.es/politicaprotecciondatos", urls)
+        self.assertIn("https://ejemplo.es/condicioneslegales", urls)
+        self.assertNotIn("https://other.com/privacy", urls)
+
 
 if __name__ == "__main__":
     unittest.main()
