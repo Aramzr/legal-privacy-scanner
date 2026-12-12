@@ -235,6 +235,7 @@
           <button id="lang-en" class="lang-btn active" onclick="setLang('en')">EN</button>
           <button id="lang-es" class="lang-btn" onclick="setLang('es')">ES</button>
         </div>
+        <button id="btn-clear-cache" class="btn btn-secondary" style="padding:0.35rem 0.75rem;font-size:0.78rem;" data-i18n="btn_clear_cache" onclick="clearAppCache()">Clear Cache / Reset</button>
         <span class="badge">v0.3.0 · Apache-2.0 · Aram Zaldivar Rodriguez</span>
       </div>
     </div>
@@ -633,6 +634,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       en: {
         title: "Legal Privacy Scanner & DPO Toolkit",
         subtitle: "100% Client-Side Browser Edition · RGPD / LOPDGDD Policy Evaluator, DPIA Triage & First-Layer / ROPA Builder",
+        btn_clear_cache: "Clear Cache / Reset",
         tab1: "1. Privacy Policy Evaluator",
         tab2: "2. DPIA (EIPD) & LIA Triage",
         tab3: "3. First-Layer & ROPA Builder",
@@ -709,6 +711,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       es: {
         title: "Legal Privacy Scanner & Kit para DPD/DPO",
         subtitle: "Edición 100% en Navegador · Evaluador RGPD / LOPDGDD, Triaje EIPD (DPIA) y Generador de Primera Capa / RAT",
+        btn_clear_cache: "Limpiar Caché / Reiniciar",
         tab1: "1. Evaluador de Política",
         tab2: "2. Triaje EIPD (DPIA) y LIA",
         tab3: "3. Primera Capa y RAT (Art. 30)",
@@ -810,8 +813,16 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         const k = el.getAttribute("data-i18n-ph");
         if (dict[k]) el.setAttribute("placeholder", dict[k]);
       });
+      if (typeof lastPolicyJson !== "undefined" && lastPolicyJson && document.getElementById("scan-output").style.display === "block") {
+        evaluatePolicyClient();
+      }
+      if (typeof lastDpiaJson !== "undefined" && lastDpiaJson && document.getElementById("dpia-result").innerHTML) {
+        evaluateDpiaClient();
+      }
+      if (typeof lastRopa !== "undefined" && lastRopa && document.getElementById("fl-output").style.display === "block") {
+        generateRopaClient();
+      }
     }
-    setLang(localStorage.getItem("lps_lang") || "en");
 
     function switchTab(id, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -840,12 +851,84 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       return "unavailable-in-insecure-context";
     }
 
+    function slugifyEntity(raw, fallback) {
+      let s = String(raw || "").trim().toLowerCase();
+      if (!s) return fallback;
+      try {
+        if (s.includes("://") || /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/.test(s)) {
+          const u = new URL(s.includes("://") ? s : "https://" + s);
+          s = u.hostname.replace(/^www\./, "");
+          const parts = s.split(".");
+          if (parts.length >= 2) s = parts[0];
+        }
+      } catch (e) {}
+      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      s = s.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+      return s || fallback;
+    }
+
+    function extractSubjectFromText(text) {
+      const m = String(text || "").match(/(?:responsable|titular|controller|entidad)\s*[:\-]\s*([^\n.;,]{3,60})/i);
+      if (m && m[1]) return m[1].trim();
+      const dom = String(text || "").match(/https?:\/\/(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})/i);
+      if (dom && dom[1]) return dom[1];
+      return "";
+    }
+
+    function buildFilename(subject, secondary, productEn, productEs, ext) {
+      const s1 = slugifyEntity(subject, "");
+      const s2 = slugifyEntity(secondary, "");
+      const parts = [];
+      if (s1) parts.push(s1);
+      if (s2 && s2 !== s1) parts.push(s2);
+      if (!parts.length) parts.push(currentLang === "es" ? "sujeto" : "subject");
+      parts.push(currentLang === "es" ? productEs : productEn);
+      parts.push(new Date().toISOString().slice(0, 10));
+      return parts.join("_") + "." + ext;
+    }
+
+    async function clearAppCache() {
+      const keepLang = currentLang;
+      try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("lps_lang", keepLang); } catch (e) {}
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+
+      ["policy-label", "scan-text", "dpia-name", "dpia-controller", "lia-note",
+       "fl-controller", "fl-dpo", "fl-purpose", "fl-recipients", "fl-transfers", "fl-rights", "fl-retention", "fl-datacat", "fl-url"
+      ].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      document.querySelectorAll("#dpia-checks input").forEach(cb => cb.checked = false);
+      document.getElementById("lia-enabled").checked = false;
+      document.getElementById("lia-box").style.display = "none";
+
+      lastPolicyMd = ""; lastPolicyJson = null;
+      lastDpiaMd = ""; lastDpiaJson = null;
+      lastRopa = null;
+
+      document.getElementById("scan-output").style.display = "none";
+      document.getElementById("dpia-result").innerHTML = "";
+      document.getElementById("btn-dpia-md").style.display = "none";
+      document.getElementById("btn-dpia-json").style.display = "none";
+      document.getElementById("fl-output").style.display = "none";
+      document.getElementById("btn-ropa-html").style.display = "none";
+      document.getElementById("btn-ropa-md").style.display = "none";
+      document.getElementById("btn-ropa-csv").style.display = "none";
+
+      const btn = document.getElementById("btn-clear-cache");
+      const orig = I18N[currentLang].btn_clear_cache;
+      btn.textContent = currentLang === "es" ? "✓ Caché limpiada" : "✓ Cache cleared";
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    }
+
     // --- TAB 1: CLIENT-SIDE 12-POINT RGPD/LOPDGDD EVALUATOR ---
     let lastPolicyMd = "";
     let lastPolicyJson = null;
 
     function loadSamplePolicy() {
-      document.getElementById("policy-label").value = "Sample Policy (Demo)";
+      document.getElementById("policy-label").value = currentLang === "es" ? "Ejemplo Demo S.L." : "Sample Demo Ltd.";
       document.getElementById("scan-text").value =
         "Los datos serán tratados por , , , , para [INSERTAR FINALIDAD].\n" +
         "Según la LOPD 15/1999, al visitar esta web acepta esta política y deberá enviar fotocopia del DNI para ejercer sus derechos.";
@@ -856,19 +939,30 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
     }
 
     async function evaluatePolicyClient() {
+      const es = currentLang === "es";
       const text = document.getElementById("scan-text").value.trim();
-      if (!text) return alert("Please paste privacy policy text.");
-      const label = document.getElementById("policy-label").value.trim() || "Offline Policy";
+      if (!text) return alert(es ? "Por favor pega el texto de la política de privacidad." : "Please paste privacy policy text.");
+      const manualLabel = document.getElementById("policy-label").value.trim();
+      const detected = extractSubjectFromText(text);
+      const label = manualLabel || detected || (es ? "Política sin título" : "Offline Policy");
       const clean = text.replace(/\s+/g, " ").trim();
 
       const redFlags = [];
-      if (/tratados por\s*[,;:\s]{3,}/i.test(clean)) redFlags.push("Empty controller field detected (e.g. 'tratados por , , ,').");
+      if (/tratados por\s*[,;:\s]{3,}/i.test(clean)) {
+        redFlags.push(es ? "Campo de responsable vacío detectado (ej. 'tratados por , , ,')." : "Empty controller field detected (e.g. 'tratados por , , ,').");
+      }
       const brackets = clean.match(/\[[^\]]{3,40}\]/g);
-      if (brackets) redFlags.push("Unreplaced template placeholder detected: " + brackets.slice(0, 3).join(", "));
-      if (/LOPD\s*15\/1999|Ley Orgánica\s*15\/1999|LORTAD/i.test(clean)) redFlags.push("Repealed law cited (LOPD 15/1999 instead of LOPDGDD 3/2018).");
-      if (/(?:fotocopia|copia)\s+(?:del?\s+|de\s+su\s+)?(?:DNI|NIF|pasaporte)/i.test(clean)) redFlags.push("Requests DNI/passport photocopy for rights exercise (AEPD minimization risk).");
+      if (brackets) {
+        redFlags.push((es ? "Plantilla sin rellenar detectada: " : "Unreplaced template placeholder detected: ") + brackets.slice(0, 3).join(", "));
+      }
+      if (/LOPD\s*15\/1999|Ley Orgánica\s*15\/1999|LORTAD/i.test(clean)) {
+        redFlags.push(es ? "Normativa derogada citada (LOPD 15/1999 en lugar de LOPDGDD 3/2018)." : "Repealed law cited (LOPD 15/1999 instead of LOPDGDD 3/2018).");
+      }
+      if (/(?:fotocopia|copia)\s+(?:del?\s+|de\s+su\s+)?(?:DNI|NIF|pasaporte)/i.test(clean)) {
+        redFlags.push(es ? "Exige fotocopia del DNI/pasaporte para ejercer derechos (riesgo de minimización AEPD)." : "Requests DNI/passport photocopy for rights exercise (AEPD minimization risk).");
+      }
       if (/(?:aceptación|acepta)\s+(?:expresa\s+)?(?:de\s+)?la\s+presente\s+política|el\s+usuario\s+acepta\s+esta\s+política|al\s+visitar\s+(?:el\s+sitio\s+web|esta\s+web)[^.]{0,60}acepta/i.test(clean)) {
-        redFlags.push("Browsewrap / implied acceptance of privacy policy (invalid consent under RGPD).");
+        redFlags.push(es ? "Aceptación tácita / browsewrap de la política (consentimiento inválido según RGPD)." : "Browsewrap / implied acceptance of privacy policy (invalid consent under RGPD).");
       }
 
       const hasNif = hasAny(clean, [/\b[A-HJNP-SUVW]\s*-?\s*\d{7,8}[A-J0-9]?\b/, /\b\d{8}\s*-?\s*[A-Z]\b/, /\bNIF\b|\bCIF\b|\bEIN\b/i]);
@@ -904,27 +998,29 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       const c12 = redFlags.length >= 2 ? 0 : (redFlags.length === 1 ? 1 : 2);
 
       const criteria = [
-        { code: "c1", name: "Titular y contacto (NIF/CIF, domicilio, email)", score: c1, rec: "Include legal entity, NIF/CIF, postal address, and privacy email." },
-        { code: "c2", name: "Delegado de Protección de Datos (DPO)", score: c2, rec: "Specify DPO contact or clarify non-designation under Art. 37 RGPD." },
-        { code: "c3", name: "Finalidades del tratamiento", score: c3, rec: "Detail each specific processing purpose separately." },
-        { code: "c4", name: "Base jurídica (Art. 6 RGPD)", score: c4, rec: "Map each purpose to Art. 6.1.a/b/c/f RGPD." },
-        { code: "c5", name: "Categorías de datos", score: c5, rec: "List data categories and Art. 9 special categories if applicable." },
-        { code: "c6", name: "Destinatarios y encargados (Art. 28)", score: c6, rec: "Disclose processor categories and Art. 28 RGPD contracts." },
-        { code: "c7", name: "Transferencias internacionales (Cap. V)", score: c7, rec: "State DPF / SCCs / adequacy decisions for non-EEA transfers." },
-        { code: "c8", name: "Plazos de conservación", score: c8, rec: "Define concrete retention periods (e.g. 4y tax, 5y civil)." },
-        { code: "c9", name: "Derechos y reclamación ante AEPD", score: c9, rec: "Detail ARSULIPO rights and right to complain to the AEPD." },
-        { code: "c10", name: "Medidas de seguridad (Art. 32)", score: c10, rec: "Reference technical/organizational safeguards (Art. 32 RGPD)." },
-        { code: "c11", name: "Marco normativo vigente (RGPD + LOPDGDD)", score: c11, rec: "Cite RGPD (EU) 2016/679 and LOPDGDD 3/2018." },
-        { code: "c12", name: "Coherencia documental y ausencia de red flags", score: c12, rec: "Resolve placeholders, repealed laws, and invalid consent wording." }
+        { code: "c1", name: es ? "Titular y contacto (NIF/CIF, domicilio, email)" : "Controller & Contact (NIF/CIF, address, email)", score: c1, rec: es ? "Incluir razón social, NIF/CIF, domicilio postal y correo de privacidad." : "Include legal entity, NIF/CIF, postal address, and privacy email." },
+        { code: "c2", name: es ? "Delegado de Protección de Datos (DPD/DPO)" : "Data Protection Officer (DPO)", score: c2, rec: es ? "Indicar contacto del DPD o aclarar la no designación según Art. 37 RGPD." : "Specify DPO contact or clarify non-designation under Art. 37 RGPD." },
+        { code: "c3", name: es ? "Finalidades del tratamiento" : "Processing Purposes", score: c3, rec: es ? "Detallar cada finalidad específica por separado." : "Detail each specific processing purpose separately." },
+        { code: "c4", name: es ? "Base jurídica (Art. 6 RGPD)" : "Legal Basis (Art. 6 GDPR)", score: c4, rec: es ? "Asociar cada finalidad a Art. 6.1.a/b/c/f RGPD." : "Map each purpose to Art. 6.1.a/b/c/f RGPD." },
+        { code: "c5", name: es ? "Categorías de datos" : "Data Categories", score: c5, rec: es ? "Enumerar categorías de datos y categorías especiales (Art. 9) si aplica." : "List data categories and Art. 9 special categories if applicable." },
+        { code: "c6", name: es ? "Destinatarios y encargados (Art. 28)" : "Recipients & Processors (Art. 28)", score: c6, rec: es ? "Declarar categorías de encargados y contratos Art. 28 RGPD." : "Disclose processor categories and Art. 28 RGPD contracts." },
+        { code: "c7", name: es ? "Transferencias internacionales (Cap. V)" : "International Transfers (Ch. V)", score: c7, rec: es ? "Indicar DPF / SCCs / decisiones de adecuación para transferencias fuera del EEE." : "State DPF / SCCs / adequacy decisions for non-EEA transfers." },
+        { code: "c8", name: es ? "Plazos de conservación" : "Retention Periods", score: c8, rec: es ? "Definir plazos concretos (ej. 4 años fiscal, 5 años civil)." : "Define concrete retention periods (e.g. 4y tax, 5y civil)." },
+        { code: "c9", name: es ? "Derechos y reclamación ante AEPD" : "Rights & AEPD Complaint", score: c9, rec: es ? "Detallar derechos ARSULIPO y derecho de reclamación ante la AEPD." : "Detail ARSULIPO rights and right to complain to the AEPD." },
+        { code: "c10", name: es ? "Medidas de seguridad (Art. 32)" : "Security Measures (Art. 32)", score: c10, rec: es ? "Referenciar medidas técnicas y organizativas (Art. 32 RGPD)." : "Reference technical/organizational safeguards (Art. 32 RGPD)." },
+        { code: "c11", name: es ? "Marco normativo vigente (RGPD + LOPDGDD)" : "Current Legal Framework (GDPR + LOPDGDD)", score: c11, rec: es ? "Citar RGPD (UE) 2016/679 y LOPDGDD 3/2018." : "Cite RGPD (EU) 2016/679 and LOPDGDD 3/2018." },
+        { code: "c12", name: es ? "Coherencia documental y ausencia de red flags" : "Documentary Coherence & Zero Red Flags", score: c12, rec: es ? "Corregir plantillas vacías, leyes derogadas y cláusulas inválidas." : "Resolve placeholders, repealed laws, and invalid consent wording." }
       ];
 
       const totalScore = criteria.reduce((acc, c) => acc + c.score, 0);
       const index100 = Math.round((totalScore / 24) * 1000) / 10;
-      const band = index100 >= 80 ? "Alta madurez (Cumplimiento sólido)" : (index100 >= 50 ? "Madurez media (Requiere ajustes)" : "Riesgo alto (Brechas críticas)");
+      const band = es
+        ? (index100 >= 80 ? "Alta madurez (Cumplimiento sólido)" : (index100 >= 50 ? "Madurez media (Requiere ajustes)" : "Riesgo alto (Brechas críticas)"))
+        : (index100 >= 80 ? "High Maturity (Solid compliance)" : (index100 >= 50 ? "Medium Maturity (Adjustments needed)" : "High Risk (Critical gaps)"));
 
       document.getElementById("scan-output").style.display = "block";
       document.getElementById("res-score").textContent = index100 + "/100";
-      document.getElementById("res-points").textContent = totalScore + "/24 points";
+      document.getElementById("res-points").textContent = totalScore + "/24 " + (es ? "puntos" : "points");
       document.getElementById("res-band").textContent = band;
 
       const rfDiv = document.getElementById("res-redflags");
@@ -932,14 +1028,14 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       redFlags.forEach(rf => {
         const el = document.createElement("div");
         el.className = "alert alert-fail";
-        el.textContent = "Red Flag: " + rf;
+        el.textContent = (es ? "Alerta crítica: " : "Red Flag: ") + rf;
         rfDiv.appendChild(el);
       });
 
       const tbody = document.getElementById("res-criteria");
       tbody.innerHTML = "";
       criteria.forEach(c => {
-        const status = c.score === 2 ? "PASS" : (c.score === 1 ? "PARTIAL" : "FAIL");
+        const status = c.score === 2 ? (es ? "CUMPLE" : "PASS") : (c.score === 1 ? (es ? "PARCIAL" : "PARTIAL") : (es ? "FALLO" : "FAIL"));
         const pillCls = c.score === 2 ? "pill-pass" : (c.score === 1 ? "pill-part" : "pill-fail");
         const tr = document.createElement("tr");
         tr.innerHTML =
@@ -951,7 +1047,6 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       });
 
       const hash = await sha256Hex(clean);
-      const es = currentLang === "es";
       lastPolicyJson = { target: label, index_100: index100, total_score: totalScore, maturity_band: band, red_flags: redFlags, criteria, sha256: hash };
       lastPolicyMd = es
         ? ("# Diagnóstico de Política de Privacidad RGPD / LOPDGDD: " + label + "\n\n" +
@@ -970,44 +1065,28 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
            criteria.map(c => "| **" + c.code.toUpperCase() + "** · " + c.name + " | " + c.score + "/2 | " + (c.score === 2 ? "OK" : c.rec) + " |").join("\n") + "\n");
     }
 
-    function slugifyEntity(raw, fallback) {
-      let s = String(raw || "").trim().toLowerCase();
-      if (!s) return fallback;
-      try {
-        if (s.includes("://") || /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/.test(s)) {
-          const u = new URL(s.includes("://") ? s : "https://" + s);
-          s = u.hostname.replace(/^www\./, "");
-          const parts = s.split(".");
-          if (parts.length >= 2) s = parts[0];
-        }
-      } catch (e) {}
-      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      s = s.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
-      return s || fallback;
-    }
-
     function downloadPolicyMd() {
       if (!lastPolicyMd) return;
-      const slug = slugifyEntity((lastPolicyJson && lastPolicyJson.target) || document.getElementById("policy-label").value, "privacy");
-      triggerDownload(slug + "_" + (currentLang === "es" ? "diagnostico_privacidad.md" : "privacy_diagnostic.md"), lastPolicyMd, "text/markdown");
+      const subj = (lastPolicyJson && lastPolicyJson.target) || document.getElementById("policy-label").value;
+      triggerDownload(buildFilename(subj, "", "privacy_diagnostic", "diagnostico_privacidad", "md"), lastPolicyMd, "text/markdown");
     }
     function downloadPolicyJson() {
       if (!lastPolicyJson) return;
-      const slug = slugifyEntity(lastPolicyJson.target || document.getElementById("policy-label").value, "privacy");
-      triggerDownload(slug + "_" + (currentLang === "es" ? "diagnostico_privacidad.json" : "privacy_diagnostic.json"), JSON.stringify(lastPolicyJson, null, 2), "application/json");
+      const subj = lastPolicyJson.target || document.getElementById("policy-label").value;
+      triggerDownload(buildFilename(subj, "", "privacy_diagnostic", "diagnostico_privacidad", "json"), JSON.stringify(lastPolicyJson, null, 2), "application/json");
     }
 
     // --- TAB 2: CLIENT-SIDE DPIA & LIA TRIAGE ---
     const DPIA_META = {
-      profiling: { title: "Evaluation, scoring, or profiling", ref: "Art. 35.3.a RGPD / WP248 #1", hint: "Document scoring logic and enable human-in-the-loop review." },
-      automated_decisions: { title: "Automated decisions with legal/significant effect", ref: "Art. 22 & 35.3.a RGPD", hint: "Implement meaningful human intervention (Art. 22.3)." },
-      systematic_monitoring: { title: "Systematic monitoring / CCTV / employee tracking", ref: "Art. 35.3.c RGPD / AEPD 35.4", hint: "Define strict purpose limitation, visible notices, and short retention." },
-      sensitive_data: { title: "Special categories (Art. 9) or criminal data (Art. 10)", ref: "Art. 35.3.b RGPD / LOPDGDD Art. 9", hint: "Apply strict RBAC, encryption, and explicit Art. 9.2 legal basis." },
-      large_scale: { title: "Large-scale data processing", ref: "Art. 35.3.b RGPD / AEPD 35.4", hint: "Enforce data minimization, purge schedules, and DPO oversight." },
-      dataset_matching: { title: "Matching or combining datasets", ref: "EDPB WP248 #6 / AEPD 35.4", hint: "Verify purpose compatibility (Art. 6.4 RGPD) and separate identifiers." },
-      vulnerable_subjects: { title: "Vulnerable data subjects", ref: "EDPB WP248 #7 / LOPDGDD Art. 7", hint: "Verify parental consent (<14 in Spain) and plain-language notices." },
-      innovative_tech: { title: "Innovative technology or AI / biometric systems", ref: "Art. 35.1 RGPD / WP248 #8", hint: "Run privacy-by-design review and disable vendor model training." },
-      international_or_exclusion: { title: "Non-adequate transfers or exclusion from rights/service", ref: "Cap. V RGPD / WP248 #9", hint: "Execute SCCs + Transfer Impact Assessment (TIA) + encryption." }
+      profiling: { en: "Evaluation, scoring, or profiling", es: "Evaluación, puntuación o elaboración de perfiles", ref: "Art. 35.3.a RGPD / WP248 #1", hintEn: "Document scoring logic and enable human-in-the-loop review.", hintEs: "Documentar la lógica de perfilado y habilitar revisión humana." },
+      automated_decisions: { en: "Automated decisions with legal/significant effect", es: "Decisiones automatizadas con efectos jurídicos/significativos", ref: "Art. 22 & 35.3.a RGPD", hintEn: "Implement meaningful human intervention (Art. 22.3).", hintEs: "Implementar intervención humana significativa (Art. 22.3)." },
+      systematic_monitoring: { en: "Systematic monitoring / CCTV / employee tracking", es: "Observación sistemática / videovigilancia / control laboral", ref: "Art. 35.3.c RGPD / AEPD 35.4", hintEn: "Define strict purpose limitation, visible notices, and short retention.", hintEs: "Definir limitación de finalidad, carteles visibles y conservación breve." },
+      sensitive_data: { en: "Special categories (Art. 9) or criminal data (Art. 10)", es: "Categorías especiales (Art. 9) o datos penales (Art. 10)", ref: "Art. 35.3.b RGPD / LOPDGDD Art. 9", hintEn: "Apply strict RBAC, encryption, and explicit Art. 9.2 legal basis.", hintEs: "Aplicar RBAC estricto, cifrado y excepción explícita del Art. 9.2." },
+      large_scale: { en: "Large-scale data processing", es: "Tratamiento de datos a gran escala", ref: "Art. 35.3.b RGPD / AEPD 35.4", hintEn: "Enforce data minimization, purge schedules, and DPO oversight.", hintEs: "Aplicar minimización, calendario de supresión y supervisión del DPD." },
+      dataset_matching: { en: "Matching or combining datasets", es: "Combinación o cruce de conjuntos de datos", ref: "EDPB WP248 #6 / AEPD 35.4", hintEn: "Verify purpose compatibility (Art. 6.4 RGPD) and separate identifiers.", hintEs: "Verificar compatibilidad de fines (Art. 6.4 RGPD) y separar identificadores." },
+      vulnerable_subjects: { en: "Vulnerable data subjects", es: "Sujetos vulnerables (menores, pacientes, empleados)", ref: "EDPB WP248 #7 / LOPDGDD Art. 7", hintEn: "Verify parental consent (<14 in Spain) and plain-language notices.", hintEs: "Verificar consentimiento parental (<14 en España) y avisos en lenguaje claro." },
+      innovative_tech: { en: "Innovative technology or AI / biometric systems", es: "Tecnología innovadora, IA o sistemas biométricos", ref: "Art. 35.1 RGPD / WP248 #8", hintEn: "Run privacy-by-design review and disable vendor model training.", hintEs: "Realizar privacidad desde el diseño y desactivar entrenamiento con datos." },
+      international_or_exclusion: { en: "Non-adequate transfers or exclusion from rights/service", es: "Transferencias sin adecuación o exclusión de derechos/servicios", ref: "Cap. V RGPD / WP248 #9", hintEn: "Execute SCCs + Transfer Impact Assessment (TIA) + encryption.", hintEs: "Firmar SCCs + Evaluación de Impacto de Transferencia (TIA) + cifrado." }
     };
 
     let lastDpiaMd = "";
@@ -1089,7 +1168,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
            "**Matriz de Riesgo:** Probabilidad=`" + lik.toUpperCase() + "` × Gravedad=`" + sev.toUpperCase() + "` → Inherente: **" + inherentRisk + "** | Controles: `" + ctrlStr.toUpperCase() + "` → Residual: **" + residualRisk + "**  \n" +
            "**Huella SHA-256 (Art. 5.2 RGPD):** `" + hash + "`\n\n" +
            "## 1. Evaluación EIPD\n" + summary + "\n\n### Criterios Activados (" + count + ")\n" +
-           (codes.length ? codes.map(c => "- **" + DPIA_META[c].title + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hint).join("\n") : "- Ninguno") +
+           (codes.length ? codes.map(c => "- **" + DPIA_META[c].es + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hintEs).join("\n") : "- Ninguno") +
            "\n\n### Consulta Previa (Art. 36 RGPD)\n- " + art36Note +
            (lia ? "\n\n## 2. Evaluación de Interés Legítimo (LIA — Art. 6.1.f RGPD)\n**Dictamen Global:** **" + lia.verdict + "** (" + lia.score + "/5)\n\n" +
              "### Parte 1 — Juicio de Finalidad Legítima\n- **Interés legítimo claro y lícito:** " + yn(lia.purpose_clear) + "\n\n" +
@@ -1101,7 +1180,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
            "**Risk Matrix:** Likelihood=`" + lik.toUpperCase() + "` × Severity=`" + sev.toUpperCase() + "` → Inherent: **" + inherentRisk + "** | Controls: `" + ctrlStr.toUpperCase() + "` → Residual: **" + residualRisk + "**  \n" +
            "**Evidence SHA-256:** `" + hash + "`\n\n" +
            "## 1. DPIA Assessment\n" + summary + "\n\n### Triggered Criteria (" + count + ")\n" +
-           (codes.length ? codes.map(c => "- **" + DPIA_META[c].title + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hint).join("\n") : "- None") +
+           (codes.length ? codes.map(c => "- **" + DPIA_META[c].en + "** (`" + DPIA_META[c].ref + "`) -> " + DPIA_META[c].hintEn).join("\n") : "- None") +
            "\n\n### Prior Consultation (Art. 36 RGPD)\n- " + art36Note +
            (lia ? "\n\n## 2. Legitimate Interest Assessment (LIA — Art. 6.1.f RGPD)\n**Overall Verdict:** **" + lia.verdict + "** (" + lia.score + "/5)\n\n" +
              "### Part 1 — Purpose Test (Finalidad legítima)\n- **Clear & Lawful Legitimate Interest:** " + yn(lia.purpose_clear) + "\n\n" +
@@ -1117,15 +1196,15 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function downloadDpiaMd() {
       if (!lastDpiaMd) return;
-      const raw = (lastDpiaJson && (lastDpiaJson.controller && !["Not specified", "No especificado"].includes(lastDpiaJson.controller) ? lastDpiaJson.controller : lastDpiaJson.activity_name)) || "dpia";
-      const slug = slugifyEntity(raw, "dpia");
-      triggerDownload(slug + "_" + (currentLang === "es" ? "triaje_eipd_lia.md" : "dpia_lia_triage.md"), lastDpiaMd, "text/markdown");
+      const ctrl = (lastDpiaJson && !["Not specified", "No especificado"].includes(lastDpiaJson.controller)) ? lastDpiaJson.controller : "";
+      const act = (lastDpiaJson && !["Unnamed Processing Activity", "Actividad sin nombre"].includes(lastDpiaJson.activity_name)) ? lastDpiaJson.activity_name : "";
+      triggerDownload(buildFilename(ctrl, act, "dpia_lia_triage", "triaje_eipd_lia", "md"), lastDpiaMd, "text/markdown");
     }
     function downloadDpiaJson() {
       if (!lastDpiaJson) return;
-      const raw = (lastDpiaJson.controller && !["Not specified", "No especificado"].includes(lastDpiaJson.controller)) ? lastDpiaJson.controller : lastDpiaJson.activity_name;
-      const slug = slugifyEntity(raw, "dpia");
-      triggerDownload(slug + "_" + (currentLang === "es" ? "triaje_eipd_lia.json" : "dpia_lia_triage.json"), JSON.stringify(lastDpiaJson, null, 2), "application/json");
+      const ctrl = !["Not specified", "No especificado"].includes(lastDpiaJson.controller) ? lastDpiaJson.controller : "";
+      const act = !["Unnamed Processing Activity", "Actividad sin nombre"].includes(lastDpiaJson.activity_name) ? lastDpiaJson.activity_name : "";
+      triggerDownload(buildFilename(ctrl, act, "dpia_lia_triage", "triaje_eipd_lia", "json"), JSON.stringify(lastDpiaJson, null, 2), "application/json");
     }
 
     // --- TAB 3: CLIENT-SIDE FIRST-LAYER & ROPA BUILDER ---
@@ -1136,7 +1215,8 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       const ctrl = document.getElementById("fl-controller").value.trim() || (es ? "[Responsable del Tratamiento]" : "[Data Controller]");
       const dpo = document.getElementById("fl-dpo").value.trim();
       const purp = document.getElementById("fl-purpose").value.trim() || (es ? "[Finalidad del Tratamiento]" : "[Processing Purpose]");
-      const basis = document.getElementById("fl-basis").value;
+      const basisSel = document.getElementById("fl-basis");
+      const basis = basisSel.options[basisSel.selectedIndex] ? basisSel.options[basisSel.selectedIndex].text : basisSel.value;
       const rec = document.getElementById("fl-recipients").value.trim() || (es ? "No se cederán datos a terceros, salvo obligación legal." : "No data will be shared with third parties, except under legal obligation.");
       const transfers = document.getElementById("fl-transfers").value.trim() || (es ? "No previstas" : "None envisaged");
       const rights = document.getElementById("fl-rights").value.trim() || (es ? "[email@empresa.com]" : "[privacy@company.com]");
@@ -1198,7 +1278,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         "controller,dpo,purpose,legal_basis,data_categories,recipients,transfers,retention,rights_contact,policy_url,record_sha256\n" +
         [ctrl, dpo || "N/A", purp, basis, datacat, rec, transfers, retention, rights, url, hash].map(csvEscape).join(",");
 
-      lastRopa = { ctrl, htmlBlock, ropaMd, ropaCsv };
+      const cleanCtrl = document.getElementById("fl-controller").value.trim();
+      const cleanPurp = document.getElementById("fl-purpose").value.trim();
+      lastRopa = { ctrl: cleanCtrl, purp: cleanPurp, htmlBlock, ropaMd, ropaCsv };
       document.getElementById("fl-output").style.display = "block";
       document.getElementById("fl-html").textContent = htmlBlock;
       document.getElementById("fl-ropa").textContent = ropaMd;
@@ -1209,19 +1291,18 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function downloadRopaHtml() {
       if (!lastRopa) return;
-      const slug = slugifyEntity(lastRopa.ctrl, "empresa");
-      triggerDownload(slug + "_" + (currentLang === "es" ? "primera_capa.html" : "first_layer_notice.html"), lastRopa.htmlBlock, "text/html");
+      triggerDownload(buildFilename(lastRopa.ctrl, lastRopa.purp, "first_layer_notice", "primera_capa", "html"), lastRopa.htmlBlock, "text/html");
     }
     function downloadRopaMd() {
       if (!lastRopa) return;
-      const slug = slugifyEntity(lastRopa.ctrl, "empresa");
-      triggerDownload(slug + "_" + (currentLang === "es" ? "rat_art30.md" : "ropa_art30.md"), lastRopa.ropaMd, "text/markdown");
+      triggerDownload(buildFilename(lastRopa.ctrl, lastRopa.purp, "ropa_art30", "rat_art30", "md"), lastRopa.ropaMd, "text/markdown");
     }
     function downloadRopaCsv() {
       if (!lastRopa) return;
-      const slug = slugifyEntity(lastRopa.ctrl, "empresa");
-      triggerDownload(slug + "_" + (currentLang === "es" ? "rat_art30.csv" : "ropa_art30.csv"), lastRopa.ropaCsv, "text/csv");
+      triggerDownload(buildFilename(lastRopa.ctrl, lastRopa.purp, "ropa_art30", "rat_art30", "csv"), lastRopa.ropaCsv, "text/csv");
     }
+
+    setLang(localStorage.getItem("lps_lang") || "en");
   </script>
 </body>
 </html>

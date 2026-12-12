@@ -155,6 +155,41 @@ class TestWebUI(unittest.TestCase):
             self.assertIn("Record of Processing Activities (ROPA", data["ropa_markdown"])
             self.assertIn("Basic Data Protection Information", data["first_layer_html"])
 
+    def test_clear_cache_and_no_store_headers(self) -> None:
+        with urllib.request.urlopen(self._url("/")) as resp:
+            self.assertIn("no-store", resp.headers.get("Cache-Control", ""))
+            html = resp.read().decode("utf-8")
+            self.assertIn("btn-clear-cache", html)
+
+        req = urllib.request.Request(
+            self._url("/api/clear-cache"),
+            data=b"{}",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("no-store", resp.headers.get("Cache-Control", ""))
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertEqual(data["status"], "cleared")
+
+    def test_evaluate_includes_subject_in_markdown(self) -> None:
+        payload = json.dumps({
+            "text": "Responsable: Despacho Ejemplo S.L., NIF B12345678, privacidad@ejemplo.invalid. RGPD y LOPDGDD.",
+            "subject": "Despacho Ejemplo S.L.",
+            "lang": "es",
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            self._url("/api/evaluate"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as resp:
+            self.assertEqual(resp.status, 200)
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("Despacho Ejemplo S.L.", data["markdown"])
+
 
 if __name__ == "__main__":
     unittest.main()

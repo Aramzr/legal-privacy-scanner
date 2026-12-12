@@ -295,6 +295,7 @@ HTML_APP = r"""<!DOCTYPE html>
           <button id="lang-en" class="lang-btn active" onclick="setLang('en')">EN</button>
           <button id="lang-es" class="lang-btn" onclick="setLang('es')">ES</button>
         </div>
+        <button id="btn-clear-cache" class="btn btn-secondary" style="padding:0.3rem 0.7rem;font-size:0.78rem;" data-i18n="btn_clear_cache" onclick="clearAppCache()">Clear Cache / Reset</button>
         <span class="badge">v0.3.0 · Apache-2.0 · Aram Zaldivar Rodriguez</span>
       </div>
     </div>
@@ -327,6 +328,8 @@ HTML_APP = r"""<!DOCTYPE html>
             </div>
           </div>
           <div>
+            <label for="scan-subject" data-i18n="t1_subj_lbl">Company / Subject Name (for report filename)</label>
+            <input id="scan-subject" type="text" data-i18n-ph="t1_subj_ph" placeholder="e.g. Acme Legal S.L. or example.com" style="margin-bottom:0.55rem;" />
             <label for="scan-text" data-i18n="t1_text_lbl">Or Paste Privacy Policy Text (Offline Mode)</label>
             <textarea id="scan-text" data-i18n-ph="t1_text_ph" placeholder="Paste privacy policy text here (useful if a site has an anti-bot challenge)..."></textarea>
             <div class="row">
@@ -352,8 +355,8 @@ HTML_APP = r"""<!DOCTYPE html>
           <div class="row" style="margin-top:0;margin-bottom:1rem;">
             <button class="btn btn-secondary" data-i18n="dl_md" onclick="downloadMarkdown()">Download Markdown Report (.md)</button>
             <button class="btn btn-secondary" data-i18n="dl_json" onclick="downloadJson()">Download JSON Evidence (.json)</button>
-            <button class="btn" onclick="sendToDpia()">Send Findings &rarr; DPIA Triage</button>
-            <button class="btn btn-secondary" onclick="sendToRopa()">Send &rarr; First-Layer / ROPA</button>
+            <button class="btn" data-i18n="btn_send_dpia" onclick="sendToDpia()">Send Findings &rarr; DPIA Triage</button>
+            <button class="btn btn-secondary" data-i18n="btn_send_ropa" onclick="sendToRopa()">Send &rarr; First-Layer / ROPA</button>
           </div>
           <div id="res-redflags"></div>
           <div id="res-infra"></div>
@@ -378,55 +381,55 @@ HTML_APP = r"""<!DOCTYPE html>
     <!-- TAB 2: DPIA & LIA WIZARD -->
     <section id="tab-dpia" class="panel">
       <div class="card">
-        <h2>AEPD / Art. 35 RGPD DPIA (EIPD) &amp; Art. 6.1.f LIA Triage Wizard</h2>
-        <p style="color:var(--muted);font-size:0.9rem;margin-top:0;">
+        <h2 data-i18n="t2_heading">AEPD / Art. 35 RGPD DPIA (EIPD) &amp; Art. 6.1.f LIA Triage Wizard</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-top:0;" data-i18n-html="t2_desc">
           Select all risk criteria that apply. Under AEPD Art. 35.4 / EDPB WP248, meeting <strong>2 or more</strong> triggers requires a formal DPIA.
         </p>
         <div class="grid-2" style="margin-bottom:0.9rem;">
           <div>
-            <label for="dpia-name">Processing Activity Name</label>
-            <input id="dpia-name" type="text" placeholder="e.g. Customer Portal &amp; Automated Triage" />
+            <label for="dpia-name" data-i18n="t2_act_lbl">Processing Activity Name</label>
+            <input id="dpia-name" type="text" data-i18n-ph="t2_act_ph" placeholder="e.g. Customer Portal &amp; Automated Triage" />
           </div>
           <div>
-            <label for="dpia-controller">Data Controller (Responsable)</label>
+            <label for="dpia-controller" data-i18n="t2_ctrl_lbl">Data Controller (Responsable)</label>
             <input id="dpia-controller" type="text" placeholder="e.g. Acme Legal S.L." />
           </div>
         </div>
         <div class="grid-2" id="dpia-checks">
-          <label class="checkbox-inline"><input type="checkbox" value="profiling" /> Evaluation, scoring, or profiling (Art. 35.3.a)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="automated_decisions" /> Automated decisions with legal/significant effect (Art. 22)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="systematic_monitoring" /> Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="sensitive_data" /> Special categories (Art. 9) or criminal data (Art. 10)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="large_scale" /> Large-scale data processing</label>
-          <label class="checkbox-inline"><input type="checkbox" value="dataset_matching" /> Matching or combining datasets across sources</label>
-          <label class="checkbox-inline"><input type="checkbox" value="vulnerable_subjects" /> Vulnerable subjects (minors &lt;14, patients, employees)</label>
-          <label class="checkbox-inline"><input type="checkbox" value="innovative_tech" /> Innovative technology, AI, or biometrics</label>
-          <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> Non-adequate transfers (Cap. V) or denial of rights/service</label>
+          <label class="checkbox-inline"><input type="checkbox" value="profiling" /> <span data-i18n="dpia_1">Evaluation, scoring, or profiling (Art. 35.3.a)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="automated_decisions" /> <span data-i18n="dpia_2">Automated decisions with legal/significant effect (Art. 22)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="systematic_monitoring" /> <span data-i18n="dpia_3">Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="sensitive_data" /> <span data-i18n="dpia_4">Special categories (Art. 9) or criminal data (Art. 10)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="large_scale" /> <span data-i18n="dpia_5">Large-scale data processing</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="dataset_matching" /> <span data-i18n="dpia_6">Matching or combining datasets across sources</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="vulnerable_subjects" /> <span data-i18n="dpia_7">Vulnerable subjects (minors &lt;14, patients, employees)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="innovative_tech" /> <span data-i18n="dpia_8">Innovative technology, AI, or biometrics</span></label>
+          <label class="checkbox-inline"><input type="checkbox" value="international_or_exclusion" /> <span data-i18n="dpia_9">Non-adequate transfers (Cap. V) or denial of rights/service</span></label>
         </div>
 
         <div class="grid-2" style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--border);">
           <div>
-            <label for="dpia-likelihood">Risk Likelihood</label>
+            <label for="dpia-likelihood" data-i18n="t2_lik_lbl">Risk Likelihood</label>
             <select id="dpia-likelihood">
-              <option value="low">Low</option>
-              <option value="medium" selected>Medium</option>
-              <option value="high">High</option>
+              <option value="low" data-i18n="opt_low">Low</option>
+              <option value="medium" selected data-i18n="opt_med">Medium</option>
+              <option value="high" data-i18n="opt_high">High</option>
             </select>
           </div>
           <div>
-            <label for="dpia-severity">Impact Severity</label>
+            <label for="dpia-severity" data-i18n="t2_sev_lbl">Impact Severity</label>
             <select id="dpia-severity">
-              <option value="low">Low</option>
-              <option value="medium" selected>Medium</option>
-              <option value="high">High</option>
+              <option value="low" data-i18n="opt_low">Low</option>
+              <option value="medium" selected data-i18n="opt_med">Medium</option>
+              <option value="high" data-i18n="opt_high">High</option>
             </select>
           </div>
           <div>
-            <label for="dpia-controls">Safeguards / Controls Applied</label>
+            <label for="dpia-controls" data-i18n="t2_ctrl_str_lbl">Safeguards / Controls Applied</label>
             <select id="dpia-controls">
-              <option value="none">None</option>
-              <option value="partial" selected>Partial</option>
-              <option value="strong">Strong (Encryption + RBAC + Minimization)</option>
+              <option value="none" data-i18n="ctrl_none">None</option>
+              <option value="partial" selected data-i18n="ctrl_part">Partial</option>
+              <option value="strong" data-i18n="ctrl_strong">Strong (Encryption + RBAC + Minimization)</option>
             </select>
           </div>
         </div>
@@ -434,27 +437,27 @@ HTML_APP = r"""<!DOCTYPE html>
         <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border);">
           <label class="checkbox-inline" style="margin-bottom:0.6rem;">
             <input id="lia-enabled" type="checkbox" onchange="toggleLia()" />
-            <strong>Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderaci&oacute;n)</strong>
+            <strong data-i18n="t2_lia_toggle">Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderaci&oacute;n)</strong>
           </label>
           <div id="lia-box" style="display:none;">
             <div class="grid-2">
-              <label class="checkbox-inline"><input id="lia-purpose" type="checkbox" checked /> Clear, real &amp; lawful legitimate interest</label>
-              <label class="checkbox-inline"><input id="lia-necessary" type="checkbox" checked /> Strictly necessary (no less intrusive way)</label>
-              <label class="checkbox-inline"><input id="lia-expectation" type="checkbox" /> Subject would reasonably expect this processing</label>
-              <label class="checkbox-inline"><input id="lia-mitigated" type="checkbox" /> Low impact or strong safeguards applied</label>
-              <label class="checkbox-inline"><input id="lia-optout" type="checkbox" checked /> Easy Art. 21 right-to-object / opt-out available</label>
+              <label class="checkbox-inline"><input id="lia-purpose" type="checkbox" checked /> <span data-i18n="lia_1">Clear, real &amp; lawful legitimate interest</span></label>
+              <label class="checkbox-inline"><input id="lia-necessary" type="checkbox" checked /> <span data-i18n="lia_2">Strictly necessary (no less intrusive way)</span></label>
+              <label class="checkbox-inline"><input id="lia-expectation" type="checkbox" /> <span data-i18n="lia_3">Subject would reasonably expect this processing</span></label>
+              <label class="checkbox-inline"><input id="lia-mitigated" type="checkbox" /> <span data-i18n="lia_4">Low impact or strong safeguards applied</span></label>
+              <label class="checkbox-inline"><input id="lia-optout" type="checkbox" checked /> <span data-i18n="lia_5">Easy Art. 21 right-to-object / opt-out available</span></label>
             </div>
             <div style="margin-top:0.6rem;">
-              <label for="lia-note">LIA Justification Note (Optional)</label>
-              <input id="lia-note" type="text" placeholder="e.g. B2B existing client communications with 1-click unsubscribe" />
+              <label for="lia-note" data-i18n="t2_lia_note_lbl">LIA Justification Note (Optional)</label>
+              <input id="lia-note" type="text" data-i18n-ph="t2_lia_note_ph" placeholder="e.g. B2B existing client communications with 1-click unsubscribe" />
             </div>
           </div>
         </div>
 
         <div class="row">
-          <button id="btn-dpia" class="btn" onclick="evaluateDpia()">Run DPIA &amp; LIA Triage</button>
-          <button id="btn-dpia-md" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaMarkdown()">Download Record (.md)</button>
-          <button id="btn-dpia-json" class="btn btn-secondary" style="display:none;" onclick="downloadDpiaJson()">Download JSON (.json)</button>
+          <button id="btn-dpia" class="btn" data-i18n="t2_btn_run" onclick="evaluateDpia()">Run DPIA &amp; LIA Triage</button>
+          <button id="btn-dpia-md" class="btn btn-secondary" style="display:none;" data-i18n="dl_rec_md" onclick="downloadDpiaMarkdown()">Download Record (.md)</button>
+          <button id="btn-dpia-json" class="btn btn-secondary" style="display:none;" data-i18n="dl_json" onclick="downloadDpiaJson()">Download JSON (.json)</button>
         </div>
         <div id="dpia-result" style="margin-top:1rem;"></div>
       </div>
@@ -463,64 +466,64 @@ HTML_APP = r"""<!DOCTYPE html>
     <!-- TAB 3: FIRST LAYER & ROPA -->
     <section id="tab-firstlayer" class="panel">
       <div class="card">
-        <h2>Art. 13 &ldquo;First-Layer&rdquo; (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
+        <h2 data-i18n="t3_heading">Art. 13 &ldquo;First-Layer&rdquo; (Primera Capa) &amp; Art. 30 ROPA Generator</h2>
         <div class="grid-2">
           <div>
-            <label for="fl-controller">Data Controller (Responsable)</label>
+            <label for="fl-controller" data-i18n="t3_ctrl">Data Controller (Responsable)</label>
             <input id="fl-controller" type="text" placeholder="e.g. Acme Legal S.L. (NIF B12345678)" />
           </div>
           <div>
-            <label for="fl-dpo">DPO Contact (Optional)</label>
+            <label for="fl-dpo" data-i18n="t3_dpo">DPO Contact (Optional)</label>
             <input id="fl-dpo" type="text" placeholder="e.g. dpo@acme.es" />
           </div>
           <div>
-            <label for="fl-purpose">Purpose (Finalidad)</label>
-            <input id="fl-purpose" type="text" placeholder="e.g. Responding to contact requests and quotes" />
+            <label for="fl-purpose" data-i18n="t3_purpose">Purpose (Finalidad)</label>
+            <input id="fl-purpose" type="text" data-i18n-ph="t3_purpose_ph" placeholder="e.g. Responding to contact requests and quotes" />
           </div>
           <div>
-            <label for="fl-basis">Legal Basis (Base jur&iacute;dica)</label>
+            <label for="fl-basis" data-i18n="t3_basis">Legal Basis (Base jur&iacute;dica)</label>
             <select id="fl-basis">
-              <option value="Art. 6.1.a RGPD — Consentimiento del interesado">Consent (Art. 6.1.a RGPD)</option>
-              <option value="Art. 6.1.b RGPD — Ejecución de un contrato o medidas precontractuales">Contract / Pre-contractual (Art. 6.1.b RGPD)</option>
-              <option value="Art. 6.1.c RGPD — Obligación legal aplicable">Legal Obligation (Art. 6.1.c RGPD)</option>
-              <option value="Art. 6.1.f RGPD — Interés legítimo">Legitimate Interest (Art. 6.1.f RGPD)</option>
+              <option value="Art. 6.1.a RGPD — Consentimiento del interesado" data-i18n="b_consent">Consent (Art. 6.1.a RGPD)</option>
+              <option value="Art. 6.1.b RGPD — Ejecución de un contrato o medidas precontractuales" data-i18n="b_contract">Contract / Pre-contractual (Art. 6.1.b RGPD)</option>
+              <option value="Art. 6.1.c RGPD — Obligación legal aplicable" data-i18n="b_legal">Legal Obligation (Art. 6.1.c RGPD)</option>
+              <option value="Art. 6.1.f RGPD — Interés legítimo" data-i18n="b_legit">Legitimate Interest (Art. 6.1.f RGPD)</option>
             </select>
           </div>
           <div>
-            <label for="fl-recipients">Recipients (Destinatarios)</label>
-            <input id="fl-recipients" type="text" placeholder="e.g. No data shared except legal obligation / hosting processors" />
+            <label for="fl-recipients" data-i18n="t3_rec">Recipients (Destinatarios)</label>
+            <input id="fl-recipients" type="text" data-i18n-ph="t3_rec_ph" placeholder="e.g. No data shared except legal obligation / hosting processors" />
           </div>
           <div>
-            <label for="fl-transfers">International Transfers (Cap. V)</label>
+            <label for="fl-transfers" data-i18n="t3_trans">International Transfers (Cap. V)</label>
             <input id="fl-transfers" type="text" placeholder="e.g. None / EU-US DPF + SCC" />
           </div>
           <div>
-            <label for="fl-rights">Rights Email / Channel</label>
+            <label for="fl-rights" data-i18n="t3_rights">Rights Email / Channel</label>
             <input id="fl-rights" type="text" placeholder="e.g. privacidad@acme.es" />
           </div>
           <div>
-            <label for="fl-retention">Retention Period (Conservaci&oacute;n)</label>
-            <input id="fl-retention" type="text" placeholder="e.g. 2 years / statutory tax periods" />
+            <label for="fl-retention" data-i18n="t3_ret">Retention Period (Conservaci&oacute;n)</label>
+            <input id="fl-retention" type="text" data-i18n-ph="t3_ret_ph" placeholder="e.g. 2 years / statutory tax periods" />
           </div>
           <div>
-            <label for="fl-datacat">Data Categories (Art. 30)</label>
-            <input id="fl-datacat" type="text" placeholder="e.g. Identifying and contact data" />
+            <label for="fl-datacat" data-i18n="t3_cat">Data Categories (Art. 30)</label>
+            <input id="fl-datacat" type="text" data-i18n-ph="t3_cat_ph" placeholder="e.g. Identifying and contact data" />
           </div>
           <div>
-            <label for="fl-url">Full Privacy Policy URL (2nd Layer)</label>
+            <label for="fl-url" data-i18n="t3_url">Full Privacy Policy URL (2nd Layer)</label>
             <input id="fl-url" type="url" placeholder="https://acme.es/politica-de-privacidad/" />
           </div>
         </div>
         <div class="row">
-          <button id="btn-ropa" class="btn" onclick="generateFirstLayer()">Generate First-Layer &amp; ROPA</button>
-          <button id="btn-ropa-html" class="btn btn-secondary" style="display:none;" onclick="downloadRopaHtml()">Download First-Layer (.html)</button>
-          <button id="btn-ropa-md" class="btn btn-secondary" style="display:none;" onclick="downloadRopaMarkdown()">Download ROPA (.md)</button>
-          <button id="btn-ropa-csv" class="btn btn-secondary" style="display:none;" onclick="downloadRopaCsv()">Download ROPA (.csv)</button>
+          <button id="btn-ropa" class="btn" data-i18n="t3_btn_gen" onclick="generateFirstLayer()">Generate First-Layer &amp; ROPA</button>
+          <button id="btn-ropa-html" class="btn btn-secondary" style="display:none;" data-i18n="dl_fl_html" onclick="downloadRopaHtml()">Download First-Layer (.html)</button>
+          <button id="btn-ropa-md" class="btn btn-secondary" style="display:none;" data-i18n="dl_ropa_md" onclick="downloadRopaMarkdown()">Download ROPA (.md)</button>
+          <button id="btn-ropa-csv" class="btn btn-secondary" style="display:none;" data-i18n="dl_ropa_csv" onclick="downloadRopaCsv()">Download ROPA (.csv)</button>
         </div>
         <div id="fl-output" style="margin-top:1rem;display:none;">
-          <h3 style="font-size:0.95rem;">Copy-Paste First-Layer Notice (HTML)</h3>
+          <h3 style="font-size:0.95rem;" data-i18n="t3_out_html">Copy-Paste First-Layer Notice (HTML)</h3>
           <pre id="fl-html"></pre>
-          <h3 style="font-size:0.95rem;">Art. 30 ROPA Entry (Markdown)</h3>
+          <h3 style="font-size:0.95rem;" data-i18n="t3_out_ropa">Art. 30 ROPA Entry (Markdown)</h3>
           <pre id="fl-ropa"></pre>
         </div>
       </div>
@@ -621,11 +624,11 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
   <footer>
     <div>
-      <strong>Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?</strong>
-      Connect with <strong>Aram Zaldivar Rodriguez</strong> ·
+      <strong data-i18n="footer_cta">Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?</strong>
+      <span data-i18n="footer_contact">Connect with</span> <strong>Aram Zaldivar Rodriguez</strong> ·
       <a href="https://www.linkedin.com/in/aramzaldivarrodriguez" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">LinkedIn</a>
     </div>
-    <div style="margin-top:0.35rem;">
+    <div style="margin-top:0.35rem;" data-i18n="footer_legal">
       Legal Privacy Scanner · Apache License 2.0 · Strictly passive defensive compliance auditing.
     </div>
   </footer>
@@ -635,6 +638,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       en: {
         title: "Legal Privacy Scanner & DPO Toolkit",
         subtitle: "RGPD / LOPDGDD Privacy Evaluator, Passive Infra Auditor, DPIA Triage & First-Layer Builder",
+        btn_clear_cache: "Clear Cache / Reset",
         tab1: "1. Privacy & Infra Scanner",
         tab2: "2. DPIA (EIPD) Triage Wizard",
         tab3: "3. First-Layer & ROPA Builder",
@@ -643,6 +647,8 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         t1_url_lbl: "Live Website or Privacy Policy URL",
         t1_infra_chk: "Include Passive DNS / TLS / Vendor Cross-Check",
         t1_btn_url: "Scan Live URL",
+        t1_subj_lbl: "Company / Subject Name (for report filename)",
+        t1_subj_ph: "e.g. Acme Legal S.L. or example.com",
         t1_text_lbl: "Or Paste Privacy Policy Text (Offline Mode)",
         t1_text_ph: "Paste privacy policy text here (useful if a site has an anti-bot challenge)...",
         t1_dom_ph: "Optional domain for DNS cross-check (e.g. example.com)",
@@ -651,11 +657,69 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         t1_rubric_title: "12-Point Art. 13 RGPD / LOPDGDD Rubric",
         dl_md: "Download Markdown Report (.md)",
         dl_json: "Download JSON Evidence (.json)",
-        th_crit: "Criterion", th_score: "Score", th_status: "Status", th_action: "Recommended Action"
+        dl_rec_md: "Download Record (.md)",
+        dl_fl_html: "Download First-Layer (.html)",
+        dl_ropa_md: "Download ROPA (.md)",
+        dl_ropa_csv: "Download ROPA (.csv)",
+        btn_send_dpia: "Send Findings → DPIA Triage",
+        btn_send_ropa: "Send → First-Layer / ROPA",
+        th_crit: "Criterion", th_score: "Score", th_status: "Status", th_action: "Recommended Action",
+        t2_heading: "AEPD / Art. 35 RGPD DPIA (EIPD) & Art. 6.1.f LIA Triage Wizard",
+        t2_desc: "Select all risk criteria that apply. Under AEPD Art. 35.4 / EDPB WP248, meeting <strong>2 or more</strong> triggers requires a formal DPIA.",
+        t2_act_lbl: "Processing Activity Name",
+        t2_act_ph: "e.g. Customer Portal & Automated Triage",
+        t2_ctrl_lbl: "Data Controller (Responsable)",
+        dpia_1: "Evaluation, scoring, or profiling (Art. 35.3.a)",
+        dpia_2: "Automated decisions with legal/significant effect (Art. 22)",
+        dpia_3: "Systematic monitoring / CCTV / employee tracking (Art. 35.3.c)",
+        dpia_4: "Special categories (Art. 9) or criminal data (Art. 10)",
+        dpia_5: "Large-scale data processing",
+        dpia_6: "Matching or combining datasets across sources",
+        dpia_7: "Vulnerable subjects (minors <14, patients, employees)",
+        dpia_8: "Innovative technology, AI, or biometrics",
+        dpia_9: "Non-adequate transfers (Cap. V) or denial of rights/service",
+        t2_lik_lbl: "Risk Likelihood", t2_sev_lbl: "Impact Severity", t2_ctrl_str_lbl: "Safeguards / Controls Applied",
+        opt_low: "Low", opt_med: "Medium", opt_high: "High",
+        ctrl_none: "None", ctrl_part: "Partial", ctrl_strong: "Strong (Encryption + RBAC + Minimization)",
+        t2_lia_toggle: "Include Art. 6.1.f Legitimate Interest Assessment (LIA / Ponderación)",
+        lia_1: "Clear, real & lawful legitimate interest",
+        lia_2: "Strictly necessary (no less intrusive way)",
+        lia_3: "Subject would reasonably expect this processing",
+        lia_4: "Low impact or strong safeguards applied",
+        lia_5: "Easy Art. 21 right-to-object / opt-out available",
+        t2_lia_note_lbl: "LIA Justification Note (Optional)",
+        t2_lia_note_ph: "e.g. B2B existing client communications with 1-click unsubscribe",
+        t2_btn_run: "Run DPIA & LIA Triage",
+        t3_heading: 'Art. 13 "First-Layer" (Primera Capa) & Art. 30 ROPA Generator',
+        t3_ctrl: "Data Controller (Responsable)",
+        t3_dpo: "DPO Contact (Optional)",
+        t3_purpose: "Purpose (Finalidad)",
+        t3_purpose_ph: "e.g. Responding to contact requests and quotes",
+        t3_basis: "Legal Basis (Base jurídica)",
+        b_consent: "Consent (Art. 6.1.a RGPD)",
+        b_contract: "Contract / Pre-contractual (Art. 6.1.b RGPD)",
+        b_legal: "Legal Obligation (Art. 6.1.c RGPD)",
+        b_legit: "Legitimate Interest (Art. 6.1.f RGPD)",
+        t3_rec: "Recipients (Destinatarios)",
+        t3_rec_ph: "e.g. No data shared except legal obligation / hosting processors",
+        t3_trans: "International Transfers (Cap. V)",
+        t3_rights: "Rights Email / Channel",
+        t3_ret: "Retention Period (Conservación)",
+        t3_ret_ph: "e.g. 2 years / statutory tax periods",
+        t3_cat: "Data Categories (Art. 30)",
+        t3_cat_ph: "e.g. Identifying and contact data",
+        t3_url: "Full Privacy Policy URL (2nd Layer)",
+        t3_btn_gen: "Generate First-Layer & ROPA",
+        t3_out_html: "Copy-Paste First-Layer Notice (HTML)",
+        t3_out_ropa: "Art. 30 ROPA Entry (Markdown)",
+        footer_cta: "Need a DPO, formal EIPD/DPIA review, or RGPD/LOPDGDD remediation?",
+        footer_contact: "Connect with",
+        footer_legal: "Legal Privacy Scanner · Apache License 2.0 · Strictly passive defensive compliance auditing."
       },
       es: {
         title: "Legal Privacy Scanner & Kit para DPD/DPO",
         subtitle: "Evaluador RGPD / LOPDGDD, Auditoría Pasiva de Infraestructura, Triaje EIPD y Generador Primera Capa / RAT",
+        btn_clear_cache: "Limpiar Caché / Reiniciar",
         tab1: "1. Escáner de Privacidad e Infra",
         tab2: "2. Asistente Triaje EIPD (DPIA)",
         tab3: "3. Primera Capa y RAT (Art. 30)",
@@ -664,6 +728,8 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         t1_url_lbl: "URL de la Web o Política de Privacidad",
         t1_infra_chk: "Incluir Auditoría Pasiva DNS / TLS / Proveedores",
         t1_btn_url: "Escanear URL",
+        t1_subj_lbl: "Empresa / Sujeto analizado (para el nombre del archivo)",
+        t1_subj_ph: "ej. Despacho Ejemplo S.L. o ejemplo.es",
         t1_text_lbl: "O Pega el Texto de la Política (Modo Offline)",
         t1_text_ph: "Pega aquí el texto de la política de privacidad (útil si hay desafío antibot)...",
         t1_dom_ph: "Dominio opcional para cruce DNS (ej. ejemplo.es)",
@@ -672,14 +738,71 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         t1_rubric_title: "Rúbrica de 12 Criterios (Art. 13 RGPD / LOPDGDD)",
         dl_md: "Descargar Informe Markdown (.md)",
         dl_json: "Descargar Evidencia JSON (.json)",
-        th_crit: "Criterio", th_score: "Puntuación", th_status: "Estado", th_action: "Acción Recomendada"
+        dl_rec_md: "Descargar Registro (.md)",
+        dl_fl_html: "Descargar Primera Capa (.html)",
+        dl_ropa_md: "Descargar RAT (.md)",
+        dl_ropa_csv: "Descargar RAT (.csv)",
+        btn_send_dpia: "Enviar hallazgos → Triaje EIPD",
+        btn_send_ropa: "Enviar → Primera Capa / RAT",
+        th_crit: "Criterio", th_score: "Puntuación", th_status: "Estado", th_action: "Acción Recomendada",
+        t2_heading: "Asistente de Triaje EIPD (Art. 35 RGPD / AEPD 35.4) e Interés Legítimo (LIA)",
+        t2_desc: "Marca todos los criterios de riesgo aplicables. Según la lista del Art. 35.4 de la AEPD / CEPD WP248, cumplir <strong>2 o más</strong> criterios exige una EIPD formal.",
+        t2_act_lbl: "Nombre de la Actividad de Tratamiento",
+        t2_act_ph: "ej. Portal de Clientes y Triaje Automatizado",
+        t2_ctrl_lbl: "Responsable del Tratamiento",
+        dpia_1: "Evaluación, puntuación o elaboración de perfiles (Art. 35.3.a)",
+        dpia_2: "Decisiones automatizadas con efectos jurídicos/significativos (Art. 22)",
+        dpia_3: "Observación sistemática / videovigilancia / control laboral (Art. 35.3.c)",
+        dpia_4: "Categorías especiales (Art. 9) o datos penales (Art. 10)",
+        dpia_5: "Tratamiento de datos a gran escala",
+        dpia_6: "Combinación o cruce de conjuntos de datos de distintas fuentes",
+        dpia_7: "Sujetos vulnerables (menores <14, pacientes, empleados)",
+        dpia_8: "Tecnología innovadora, IA o sistemas biométricos",
+        dpia_9: "Transferencias sin adecuación (Cap. V) o exclusión de derechos/servicios",
+        t2_lik_lbl: "Probabilidad del Riesgo", t2_sev_lbl: "Gravedad del Impacto", t2_ctrl_str_lbl: "Salvaguardas / Controles Aplicados",
+        opt_low: "Baja", opt_med: "Media", opt_high: "Alta",
+        ctrl_none: "Ninguno", ctrl_part: "Parciales", ctrl_strong: "Fuertes (Cifrado + RBAC + Minimización)",
+        t2_lia_toggle: "Incluir Juicio de Ponderación de Interés Legítimo (LIA — Art. 6.1.f)",
+        lia_1: "Interés legítimo claro, real y lícito",
+        lia_2: "Estrictamente necesario (sin vía menos intrusiva)",
+        lia_3: "Expectativa razonable del interesado",
+        lia_4: "Bajo impacto o garantías técnicas aplicadas",
+        lia_5: "Derecho de oposición (Art. 21) fácil e incondicional",
+        t2_lia_note_lbl: "Nota justificativa de la ponderación (Opcional)",
+        t2_lia_note_ph: "ej. Comunicaciones B2B a clientes existentes con baja en 1 clic",
+        t2_btn_run: "Ejecutar Triaje EIPD y LIA",
+        t3_heading: "Generador de Primera Capa (Art. 13) y Registro de Actividades (RAT Art. 30)",
+        t3_ctrl: "Responsable del Tratamiento",
+        t3_dpo: "Contacto DPD / DPO (Opcional)",
+        t3_purpose: "Finalidad del Tratamiento",
+        t3_purpose_ph: "ej. Gestión de consultas comerciales y presupuestos",
+        t3_basis: "Base Jurídica",
+        b_consent: "Consentimiento (Art. 6.1.a RGPD)",
+        b_contract: "Ejecución de contrato / precontrato (Art. 6.1.b RGPD)",
+        b_legal: "Obligación legal (Art. 6.1.c RGPD)",
+        b_legit: "Interés legítimo (Art. 6.1.f RGPD)",
+        t3_rec: "Destinatarios",
+        t3_rec_ph: "ej. No se cederán datos salvo obligación legal / encargados",
+        t3_trans: "Transferencias Internacionales (Cap. V)",
+        t3_rights: "Email / Canal de Derechos",
+        t3_ret: "Plazo de Conservación",
+        t3_ret_ph: "ej. 2 años / plazos legales fiscales",
+        t3_cat: "Categorías de Datos (Art. 30)",
+        t3_cat_ph: "ej. Datos identificativos y de contacto",
+        t3_url: "URL Política de Privacidad (2.ª Capa)",
+        t3_btn_gen: "Generar Primera Capa y RAT",
+        t3_out_html: "Aviso de Primera Capa para Copiar y Pegar (HTML)",
+        t3_out_ropa: "Ficha de Registro de Actividades RAT (Markdown)",
+        footer_cta: "¿Necesitas un DPD/DPO, revisión formal de EIPD o adecuación RGPD/LOPDGDD?",
+        footer_contact: "Conecta con",
+        footer_legal: "Legal Privacy Scanner · Licencia Apache 2.0 · Auditoría técnica pasiva (no constituye asesoramiento jurídico)."
       }
     };
 
     let currentLang = "en";
     function setLang(lang) {
       currentLang = lang === "es" ? "es" : "en";
-      localStorage.setItem("lps_lang", currentLang);
+      try { localStorage.setItem("lps_lang", currentLang); } catch (e) {}
       document.documentElement.lang = currentLang;
       document.getElementById("lang-en").classList.toggle("active", currentLang === "en");
       document.getElementById("lang-es").classList.toggle("active", currentLang === "es");
@@ -693,6 +816,10 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");
         if (dict[k]) el.textContent = dict[k];
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        const k = el.getAttribute("data-i18n-html");
+        if (dict[k]) el.innerHTML = dict[k];
       });
       document.querySelectorAll("[data-i18n-ph]").forEach(el => {
         const k = el.getAttribute("data-i18n-ph");
@@ -721,6 +848,62 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       return s || fallback;
     }
 
+    function extractSubjectFromText(text) {
+      const m = String(text || "").match(/(?:responsable|titular|controller|entidad)\s*[:\-]\s*([^\n.;,]{3,60})/i);
+      if (m && m[1]) return m[1].trim();
+      const dom = String(text || "").match(/https?:\/\/(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})/i);
+      if (dom && dom[1]) return dom[1];
+      return "";
+    }
+
+    function buildFilename(subject, secondary, productEn, productEs, ext) {
+      const s1 = slugifyEntity(subject, "");
+      const s2 = slugifyEntity(secondary, "");
+      const parts = [];
+      if (s1) parts.push(s1);
+      if (s2 && s2 !== s1) parts.push(s2);
+      if (!parts.length) parts.push(currentLang === "es" ? "sujeto" : "subject");
+      parts.push(currentLang === "es" ? productEs : productEn);
+      parts.push(new Date().toISOString().slice(0, 10));
+      return parts.join("_") + "." + ext;
+    }
+
+    async function clearAppCache() {
+      const keepLang = currentLang;
+      try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("lps_lang", keepLang); } catch (e) {}
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      try { await fetch("/api/clear-cache", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch (e) {}
+
+      ["scan-url", "scan-subject", "scan-text", "scan-domain", "dpia-name", "dpia-controller", "lia-note",
+       "fl-controller", "fl-dpo", "fl-purpose", "fl-recipients", "fl-transfers", "fl-rights", "fl-retention", "fl-datacat", "fl-url"
+      ].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      document.querySelectorAll("#dpia-checks input").forEach(cb => cb.checked = false);
+      document.getElementById("lia-enabled").checked = false;
+      document.getElementById("lia-box").style.display = "none";
+
+      lastPayload = null; lastMarkdown = ""; lastScanTarget = "";
+      lastDpiaPayload = null; lastDpiaMarkdown = ""; lastRopaPayload = null;
+
+      document.getElementById("scan-output").style.display = "none";
+      document.getElementById("dpia-result").innerHTML = "";
+      document.getElementById("btn-dpia-md").style.display = "none";
+      document.getElementById("btn-dpia-json").style.display = "none";
+      document.getElementById("fl-output").style.display = "none";
+      document.getElementById("btn-ropa-html").style.display = "none";
+      document.getElementById("btn-ropa-md").style.display = "none";
+      document.getElementById("btn-ropa-csv").style.display = "none";
+
+      const btn = document.getElementById("btn-clear-cache");
+      const orig = I18N[currentLang].btn_clear_cache;
+      btn.textContent = currentLang === "es" ? "✓ Caché limpiada" : "✓ Cache cleared";
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    }
+
     function switchTab(id, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -743,7 +926,8 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Scan failed");
-        lastScanTarget = (data.infra && data.infra.domain) || (data.tech && data.tech.final_url) || url;
+        const manualSubj = document.getElementById("scan-subject").value.trim();
+        lastScanTarget = manualSubj || (data.infra && data.infra.domain) || (data.tech && data.tech.final_url) || url;
         renderScanResult(data);
       } catch (err) {
         alert("Error: " + err.message);
@@ -757,6 +941,8 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       const text = document.getElementById("scan-text").value.trim();
       if (!text) return alert(currentLang === "es" ? "Por favor pega el texto de la política." : "Please paste privacy policy text.");
       const domain = document.getElementById("scan-domain").value.trim();
+      const manualSubj = document.getElementById("scan-subject").value.trim();
+      const detectedSubj = manualSubj || domain || extractSubjectFromText(text) || "";
       const btn = document.getElementById("btn-scan-text");
       btn.disabled = true;
       btn.textContent = currentLang === "es" ? "Evaluando..." : "Evaluating...";
@@ -764,11 +950,11 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         const res = await fetch("/api/evaluate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, domain: domain || null, lang: currentLang })
+          body: JSON.stringify({ text, domain: domain || null, subject: detectedSubj || null, lang: currentLang })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Evaluation failed");
-        lastScanTarget = domain || "policy";
+        lastScanTarget = detectedSubj || "politica";
         renderScanResult(data);
       } catch (err) {
         alert("Error: " + err.message);
@@ -781,18 +967,19 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
     function renderScanResult(data) {
       lastPayload = data;
       lastMarkdown = data.markdown || "";
+      const es = currentLang === "es";
       const out = document.getElementById("scan-output");
       out.style.display = "block";
 
       const rubric = data.rubric;
       if (rubric) {
         document.getElementById("res-score").textContent = rubric.index_100 + "/100";
-        document.getElementById("res-points").textContent = rubric.total_score + "/24 points";
+        document.getElementById("res-points").textContent = rubric.total_score + "/24 " + (es ? "puntos" : "points");
         document.getElementById("res-band").textContent = rubric.maturity_band;
       } else {
         document.getElementById("res-score").textContent = "N/A";
-        document.getElementById("res-points").textContent = "Infra-only / WAF blocked";
-        document.getElementById("res-band").textContent = data.tech && data.tech.error ? data.tech.error : "Policy unavailable";
+        document.getElementById("res-points").textContent = es ? "Solo infra / bloqueo WAF" : "Infra-only / WAF blocked";
+        document.getElementById("res-band").textContent = data.tech && data.tech.error ? data.tech.error : (es ? "Política no disponible" : "Policy unavailable");
       }
 
       const rfDiv = document.getElementById("res-redflags");
@@ -801,7 +988,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         rubric.red_flags.forEach(rf => {
           const el = document.createElement("div");
           el.className = "alert alert-fail";
-          el.textContent = "Red Flag: " + rf;
+          el.textContent = (es ? "Alerta crítica: " : "Red Flag: ") + rf;
           rfDiv.appendChild(el);
         });
       }
@@ -811,21 +998,21 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       if (data.tech && data.tech.pages_crawled && data.tech.pages_crawled.length > 1) {
         const pEl = document.createElement("div");
         pEl.className = "alert alert-pass";
-        pEl.textContent = "Nested legal pages inspected (" + data.tech.pages_crawled.length + "): " + data.tech.pages_crawled.join(", ");
+        pEl.textContent = (es ? "Páginas legales inspeccionadas (" : "Nested legal pages inspected (") + data.tech.pages_crawled.length + "): " + data.tech.pages_crawled.join(", ");
         infraDiv.appendChild(pEl);
       }
       if (data.tech && data.tech.cookie_analysis && data.tech.cookie_analysis.length) {
         const risky = data.tech.cookie_analysis.filter(c => c.issues && c.issues.length);
         const cEl = document.createElement("div");
         cEl.className = risky.length ? "alert alert-fail" : "alert alert-pass";
-        cEl.textContent = "Pre-consent Set-Cookie headers (" + data.tech.cookie_analysis.length + "): " +
-          data.tech.cookie_analysis.map(c => c.name + " [" + c.category + (c.issues.length ? " ⚠ " + c.issues.length + " issue(s)" : " ✓") + "]").join(", ");
+        cEl.textContent = (es ? "Cabeceras Set-Cookie previas al consentimiento (" : "Pre-consent Set-Cookie headers (") + data.tech.cookie_analysis.length + "): " +
+          data.tech.cookie_analysis.map(c => c.name + " [" + c.category + (c.issues.length ? " ⚠ " + c.issues.length + (es ? " alerta(s)" : " issue(s)") : " ✓") + "]").join(", ");
         infraDiv.appendChild(cEl);
       }
       if (data.cross_check && data.cross_check.undisclosed_vendors && data.cross_check.undisclosed_vendors.length) {
         const el = document.createElement("div");
         el.className = "alert";
-        el.textContent = "Undisclosed DNS/Edge Vendors (" + data.cross_check.undisclosed_vendors.length + "): " +
+        el.textContent = (es ? "Proveedores DNS/Red no declarados (" : "Undisclosed DNS/Edge Vendors (") + data.cross_check.undisclosed_vendors.length + "): " +
           data.cross_check.undisclosed_vendors.map(v => v.name).join(", ");
         infraDiv.appendChild(el);
       }
@@ -848,10 +1035,11 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function sendToDpia() {
       if (!lastPayload) return;
-      const target = (lastPayload.infra && lastPayload.infra.domain) ||
+      const target = lastScanTarget || (lastPayload.infra && lastPayload.infra.domain) ||
         (lastPayload.tech && lastPayload.tech.final_url) ||
         document.getElementById("scan-url").value.trim() || "Web Processing Activity";
-      document.getElementById("dpia-name").value = "Web & Portal: " + target;
+      document.getElementById("dpia-controller").value = target;
+      document.getElementById("dpia-name").value = (currentLang === "es" ? "Web y Portal: " : "Web & Portal: ") + target;
 
       const suggested = new Set(
         (lastPayload.cross_check && lastPayload.cross_check.dpia_suggested_triggers) || []
@@ -871,6 +1059,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function sendToRopa() {
       if (!lastPayload) return;
+      if (lastScanTarget) document.getElementById("fl-controller").value = lastScanTarget;
       const url = (lastPayload.tech && lastPayload.tech.final_url) || document.getElementById("scan-url").value.trim();
       if (url) document.getElementById("fl-url").value = url;
 
@@ -882,12 +1071,12 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         lastPayload.tech.trackers_detected.forEach(t => { if (!vendors.includes(t)) vendors.push(t); });
       }
       if (vendors.length) {
-        document.getElementById("fl-recipients").value = "Encargados tecnológicos detectados: " + vendors.join(", ");
+        document.getElementById("fl-recipients").value = (currentLang === "es" ? "Encargados tecnológicos detectados: " : "Detected tech processors: ") + vendors.join(", ");
       }
       const hasUs = lastPayload.infra && lastPayload.infra.detected_vendors &&
         lastPayload.infra.detected_vendors.some(v => (v.jurisdiction || "").includes("US"));
       if (hasUs) {
-        document.getElementById("fl-transfers").value = "EE. UU. — EU-US Data Privacy Framework (DPF) + SCC";
+        document.getElementById("fl-transfers").value = "EU-US Data Privacy Framework (DPF) + SCC";
       }
       const tabBtn = document.querySelectorAll(".tab-btn")[2];
       switchTab("firstlayer", tabBtn);
@@ -899,16 +1088,12 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
     function downloadMarkdown() {
       if (!lastMarkdown) return;
-      const slug = slugifyEntity(lastScanTarget, "privacy");
-      const suffix = currentLang === "es" ? "diagnostico_privacidad.md" : "privacy_diagnostic.md";
-      triggerDownload(slug + "_" + suffix, lastMarkdown, "text/markdown");
+      triggerDownload(buildFilename(lastScanTarget, "", "privacy_diagnostic", "diagnostico_privacidad", "md"), lastMarkdown, "text/markdown");
     }
 
     function downloadJson() {
       if (!lastPayload) return;
-      const slug = slugifyEntity(lastScanTarget, "privacy");
-      const suffix = currentLang === "es" ? "diagnostico_privacidad.json" : "privacy_diagnostic.json";
-      triggerDownload(slug + "_" + suffix, JSON.stringify(lastPayload, null, 2), "application/json");
+      triggerDownload(buildFilename(lastScanTarget, "", "privacy_diagnostic", "diagnostico_privacidad", "json"), JSON.stringify(lastPayload, null, 2), "application/json");
     }
 
     function triggerDownload(filename, content, mime) {
@@ -928,7 +1113,8 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
     }
 
     async function evaluateDpia() {
-      const activity_name = document.getElementById("dpia-name").value.trim() || "Unnamed Processing Activity";
+      const es = currentLang === "es";
+      const activity_name = document.getElementById("dpia-name").value.trim() || (es ? "Actividad sin nombre" : "Unnamed Processing Activity");
       const controller = document.getElementById("dpia-controller").value.trim();
       const likelihood = document.getElementById("dpia-likelihood").value;
       const severity = document.getElementById("dpia-severity").value;
@@ -946,7 +1132,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
 
       const btn = document.getElementById("btn-dpia");
       btn.disabled = true;
-      btn.textContent = currentLang === "es" ? "Evaluando..." : "Evaluating...";
+      btn.textContent = es ? "Evaluando..." : "Evaluating...";
       try {
         const res = await fetch("/api/dpia", {
           method: "POST",
@@ -960,7 +1146,7 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         const r = data.report;
         const cls = r.verdict === "MANDATORY" ? "alert alert-fail" : (r.verdict === "RECOMMENDED" ? "alert" : "alert alert-pass");
         const riskCls = r.residual_risk === "HIGH" ? "alert alert-fail" : (r.residual_risk === "MEDIUM" ? "alert" : "alert alert-pass");
-        const riskBanner = "<div class='" + riskCls + "'>Risk Matrix: Inherent <strong>" + escapeHtml(r.inherent_risk) +
+        const riskBanner = "<div class='" + riskCls + "'>" + (es ? "Matriz de Riesgo: Inherente " : "Risk Matrix: Inherent ") + "<strong>" + escapeHtml(r.inherent_risk) +
           "</strong> &rarr; Residual <strong>" + escapeHtml(r.residual_risk) + "</strong> (" + escapeHtml(r.art36_consultation_note) + ")</div>";
         let liaBanner = "";
         if (r.lia) {
@@ -978,24 +1164,22 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         alert("Error: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Run DPIA & LIA Triage";
+        btn.textContent = I18N[currentLang].t2_btn_run;
       }
     }
 
     function downloadDpiaMarkdown() {
       if (!lastDpiaMarkdown) return;
-      const rawName = (lastDpiaPayload && lastDpiaPayload.report && (lastDpiaPayload.report.controller !== "Not specified" ? lastDpiaPayload.report.controller : lastDpiaPayload.report.activity_name)) || "dpia";
-      const slug = slugifyEntity(rawName, "dpia");
-      const suffix = currentLang === "es" ? "triaje_eipd_lia.md" : "dpia_lia_triage.md";
-      triggerDownload(slug + "_" + suffix, lastDpiaMarkdown, "text/markdown");
+      const r = (lastDpiaPayload && lastDpiaPayload.report) || {};
+      const ctrl = (r.controller && r.controller !== "Not specified") ? r.controller : "";
+      triggerDownload(buildFilename(ctrl, r.activity_name || "", "dpia_lia_triage", "triaje_eipd_lia", "md"), lastDpiaMarkdown, "text/markdown");
     }
 
     function downloadDpiaJson() {
       if (!lastDpiaPayload) return;
-      const rawName = (lastDpiaPayload && lastDpiaPayload.report && (lastDpiaPayload.report.controller !== "Not specified" ? lastDpiaPayload.report.controller : lastDpiaPayload.report.activity_name)) || "dpia";
-      const slug = slugifyEntity(rawName, "dpia");
-      const suffix = currentLang === "es" ? "triaje_eipd_lia.json" : "dpia_lia_triage.json";
-      triggerDownload(slug + "_" + suffix, JSON.stringify(lastDpiaPayload, null, 2), "application/json");
+      const r = lastDpiaPayload.report || {};
+      const ctrl = (r.controller && r.controller !== "Not specified") ? r.controller : "";
+      triggerDownload(buildFilename(ctrl, r.activity_name || "", "dpia_lia_triage", "triaje_eipd_lia", "json"), JSON.stringify(lastDpiaPayload, null, 2), "application/json");
     }
 
     let lastRopaPayload = null;
@@ -1036,29 +1220,26 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         alert("Error: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Generate First-Layer & ROPA";
+        btn.textContent = I18N[currentLang].t3_btn_gen;
       }
     }
 
     function downloadRopaHtml() {
       if (!lastRopaPayload) return;
-      const slug = slugifyEntity((lastRopaPayload.input_data && lastRopaPayload.input_data.controller) || document.getElementById("fl-controller").value, "empresa");
-      const suffix = currentLang === "es" ? "primera_capa.html" : "first_layer_notice.html";
-      triggerDownload(slug + "_" + suffix, lastRopaPayload.first_layer_html, "text/html");
+      const d = lastRopaPayload.input_data || {};
+      triggerDownload(buildFilename(d.controller, d.purpose, "first_layer_notice", "primera_capa", "html"), lastRopaPayload.first_layer_html, "text/html");
     }
 
     function downloadRopaMarkdown() {
       if (!lastRopaPayload) return;
-      const slug = slugifyEntity((lastRopaPayload.input_data && lastRopaPayload.input_data.controller) || document.getElementById("fl-controller").value, "empresa");
-      const suffix = currentLang === "es" ? "rat_art30.md" : "ropa_art30.md";
-      triggerDownload(slug + "_" + suffix, lastRopaPayload.ropa_markdown, "text/markdown");
+      const d = lastRopaPayload.input_data || {};
+      triggerDownload(buildFilename(d.controller, d.purpose, "ropa_art30", "rat_art30", "md"), lastRopaPayload.ropa_markdown, "text/markdown");
     }
 
     function downloadRopaCsv() {
       if (!lastRopaPayload) return;
-      const slug = slugifyEntity((lastRopaPayload.input_data && lastRopaPayload.input_data.controller) || document.getElementById("fl-controller").value, "empresa");
-      const suffix = currentLang === "es" ? "rat_art30.csv" : "ropa_art30.csv";
-      triggerDownload(slug + "_" + suffix, lastRopaPayload.ropa_csv, "text/csv");
+      const d = lastRopaPayload.input_data || {};
+      triggerDownload(buildFilename(d.controller, d.purpose, "ropa_art30", "rat_art30", "csv"), lastRopaPayload.ropa_csv, "text/csv");
     }
   </script>
 </body>
@@ -1076,6 +1257,7 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -1095,6 +1277,7 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
             raw = HTML_APP.encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
@@ -1105,6 +1288,9 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_POST(self) -> None:
+        if self.path == "/api/clear-cache":
+            self._send_json(HTTPStatus.OK, {"status": "cleared"})
+            return
         try:
             body = self._read_json_body()
         except Exception as exc:
@@ -1119,10 +1305,11 @@ class ScannerRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Field 'text' is required"})
                 return
             domain = body.get("domain")
+            subject = str(body.get("subject") or domain or "Offline Policy").strip()
             rubric = evaluate_policy_text(text)
             infra = run_infra_audit(str(domain), timeout=6) if domain else None
             xc = cross_check_policy_vs_infra(text, infra=infra) if infra else None
-            md = format_markdown_report(str(domain or "Offline Policy"), rubric=rubric, infra=infra, cross_check=xc, lang=lang)
+            md = format_markdown_report(subject, rubric=rubric, infra=infra, cross_check=xc, lang=lang)
             self._send_json(
                 HTTPStatus.OK,
                 {
