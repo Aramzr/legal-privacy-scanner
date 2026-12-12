@@ -25,15 +25,15 @@ class FirstLayerAndRopaInput:
     controller: str
     purpose: str
     legal_basis: str
-    recipients: str = "No se cederán datos a terceros, salvo obligación legal."
+    recipients: str = ""
     rights_contact: str = ""
-    retention: str = "Durante el tiempo necesario para cumplir la finalidad y obligaciones legales."
-    policy_url: str = "https://example.com/politica-de-privacidad/"
+    retention: str = ""
+    policy_url: str = ""
     dpo_contact: str = ""
-    data_categories: str = "Datos identificativos y de contacto"
-    subject_categories: str = "Clientes, usuarios web y contactos"
-    international_transfers: str = "No previstas"
-    security_measures: str = "Control de acceso, cifrado en tránsito (TLS) y copias de seguridad (Art. 32 RGPD)."
+    data_categories: str = ""
+    subject_categories: str = ""
+    international_transfers: str = ""
+    security_measures: str = ""
 
 
 @dataclass

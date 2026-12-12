@@ -92,8 +92,25 @@ def _extract_retention_periods(text: str) -> List[str]:
     return periods
 
 
-def evaluate_policy_text(text: str) -> RubricReport:
+_CRITERIA_EN = {
+    "c1": ("Controller & Contact", "Include full legal entity, NIF/CIF/EIN, postal address, privacy email, and Art. 27 EU Representative if outside the EEA."),
+    "c2": ("Data Protection Officer (DPO)", "Designate a DPO (or document Art. 37 non-designation analysis) and publish a dedicated contact channel."),
+    "c3": ("Processing Purposes", "Separate each processing purpose clearly (web inquiries, contracts, billing, HR, marketing)."),
+    "c4": ("Legal Basis (Art. 6.1 GDPR)", "Map each purpose to its exact Art. 6.1 GDPR legal basis (a, b, c, f)."),
+    "c5": ("Data Categories", "Specify categories of personal data processed (identifying, financial, employment, Art. 9 if applicable)."),
+    "c6": ("Recipients & Processors (Art. 28)", "List recipient categories and data processors governed by Art. 28 GDPR contracts."),
+    "c7": ("International Transfers (Ch. V)", "Identify non-EEA vendors, destination countries, and legal safeguards (DPF, SCCs, or adequacy decision)."),
+    "c8": ("Retention Periods", "Define concrete retention periods per purpose (e.g. 4y tax, 5y civil, 12m leads) + Art. 32 LOPDGDD blocking."),
+    "c9": ("Rights & AEPD Complaint", "List all 6 GDPR rights, consent withdrawal, and right to lodge a complaint with the AEPD."),
+    "c10": ("Security Measures (Art. 32)", "Describe technical and organizational safeguards proportionate to risk (Art. 32 GDPR)."),
+    "c11": ("Current Legal Framework", "Update legal references to GDPR (EU) 2016/679, LOPDGDD 3/2018, and LSSI 34/2002."),
+    "c12": ("Documentary Coherence", "Fix empty fields, unreplaced template placeholders, and contradictory clauses."),
+}
+
+
+def evaluate_policy_text(text: str, lang: str = "es") -> RubricReport:
     """Evaluate a privacy policy text against the 12 RGPD/LOPDGDD criteria."""
+    en = (lang or "es").lower().startswith("en")
     # Strip capture metadata header lines starting with '#'
     body_lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
     clean = re.sub(r"\s+", " ", "\n".join(body_lines)).strip()
@@ -103,14 +120,30 @@ def evaluate_policy_text(text: str) -> RubricReport:
 
     # --- Red flag detectors (also feed c12 coherencia) ---
     if re.search(r"tratados por\s*[,;:\s]{3,}", clean, re.IGNORECASE):
-        red_flags.append("Campo del responsable vacío o incompleto (ej. 'tratados por , , ,').")
+        red_flags.append(
+            "Empty or incomplete controller field detected (e.g. 'tratados por , , ,')."
+            if en else
+            "Campo del responsable vacío o incompleto (ej. 'tratados por , , ,')."
+        )
     if re.search(r"\[[^\]]{3,40}\]", clean):
         bracket_hits = re.findall(r"\[[^\]]{3,40}\]", clean)[:3]
-        red_flags.append(f"Plantilla sin sustituir detectada (corchetes): {', '.join(bracket_hits)}.")
+        red_flags.append(
+            f"Unreplaced template placeholder detected: {', '.join(bracket_hits)}."
+            if en else
+            f"Plantilla sin sustituir detectada (corchetes): {', '.join(bracket_hits)}."
+        )
     if re.search(r"LOPD\s*15/1999|Ley Orgánica\s*15/1999|LORTAD", clean, re.IGNORECASE):
-        red_flags.append("Referencia normativa derogada (LOPD 15/1999).")
+        red_flags.append(
+            "Repealed law cited (LOPD 15/1999 instead of LOPDGDD 3/2018)."
+            if en else
+            "Referencia normativa derogada (LOPD 15/1999)."
+        )
     if re.search(r"(?:fotocopia|copia)\s+(?:del?\s+|de\s+su\s+)?(?:DNI|NIF|pasaporte)", clean, re.IGNORECASE):
-        red_flags.append("Exige copia/fotocopia del DNI para ejercer derechos (riesgo de minimización AEPD).")
+        red_flags.append(
+            "Requests ID/passport photocopy for rights exercise (AEPD data minimization risk)."
+            if en else
+            "Exige copia/fotocopia del DNI para ejercer derechos (riesgo de minimización AEPD)."
+        )
     if re.search(
         r"(?:aceptación|acepta)\s+(?:expresa\s+)?(?:de\s+)?la\s+presente\s+política"
         r"|el\s+usuario\s+acepta\s+esta\s+política"
@@ -119,7 +152,11 @@ def evaluate_policy_text(text: str) -> RubricReport:
         clean,
         re.IGNORECASE,
     ):
-        red_flags.append("Confunde deber de información (art. 13 RGPD) con consentimiento tácito/browsewrap inválido.")
+        red_flags.append(
+            "Conflates Art. 13 transparency notice with invalid implied/browsewrap consent."
+            if en else
+            "Confunde deber de información (art. 13 RGPD) con consentimiento tácito/browsewrap inválido."
+        )
     if re.search(
         r"transmitimos\s+el\s+n[uú]mero\s+completo\s+de\s+la\s+tarjeta"
         r"|(?:secure\s+sockets\s+layer|\bSSL\b)(?!.*TLS)",
@@ -127,6 +164,8 @@ def evaluate_policy_text(text: str) -> RubricReport:
         re.IGNORECASE,
     ):
         red_flags.append(
+            "PCI-DSS / obsolete security risk: mentions transmitting full card number or deprecated SSL without TLS."
+            if en else
             "Riesgo PCI-DSS / seguridad obsoleta: cita transmisión de número completo de tarjeta o protocolo SSL obsoleto sin TLS."
         )
     if re.search(
@@ -135,10 +174,14 @@ def evaluate_policy_text(text: str) -> RubricReport:
         re.IGNORECASE,
     ):
         red_flags.append(
+            "Incorrect legal classification: labels IP address as anonymous non-personal data (invalid under Art. 4.1 GDPR / CJEU Breyer)."
+            if en else
             "Calificación jurídica errónea: declara la dirección IP (o historial de compras) como información anónima no identificable (inválido bajo Art. 4.1 RGPD / STJUE Breyer)."
         )
     if re.search(r"menor(?:es)?\s+de\s+13\s+a[ñn]os", clean, re.IGNORECASE):
         red_flags.append(
+            "US age threshold (COPPA 13 years) used in Spanish policy; Spain's Art. 7 LOPDGDD requires 14 years."
+            if en else
             "Umbral de edad estadounidense (COPPA 13 años) aplicado a política en español; en España el Art. 7 LOPDGDD exige 14 años."
         )
     if re.search(
@@ -147,12 +190,16 @@ def evaluate_policy_text(text: str) -> RubricReport:
         re.IGNORECASE,
     ):
         red_flags.append(
+            "Promises 'immediate deletion' upon consent withdrawal, contradicting Art. 32 LOPDGDD statutory blocking and retention duties."
+            if en else
             "Promesa de 'borrado inmediato' al retirar consentimiento: contradice el deber legal de bloqueo del Art. 32 LOPDGDD y plazos legales de conservación."
         )
     if re.search(r"microsoft\s+clarity|grabaciones\s+de\s+sesi[oó]n", clean, re.IGNORECASE) and re.search(
         r"pasaportes?|inmigraci[oó]n|pago|tarjeta|poderes|certificados|tr[aá]mites", clean, re.IGNORECASE
     ):
         red_flags.append(
+            "Session recordings (Microsoft Clarity / session replay) disclosed on a portal handling payments, passports, or sensitive filings (high PII/PCI-DSS risk)."
+            if en else
             "Grabaciones de sesión (Microsoft Clarity / session replay) declaradas sobre un portal que procesa pagos, pasaportes o trámites sensibles (alto riesgo de fuga PII y PCI-DSS v4.0.1 Req. 6.4.3)."
         )
     if re.search(
@@ -161,14 +208,22 @@ def evaluate_policy_text(text: str) -> RubricReport:
         re.IGNORECASE,
     ) and not re.search(r"representante\s+(?:en\s+la\s+UE|en\s+la\s+Uni[oó]n|art(?:[ií]culo|\.)\s*27)", clean, re.IGNORECASE):
         red_flags.append(
+            "Controller located outside the EEA without a published EU Representative (Art. 27 GDPR)."
+            if en else
             "Responsable ubicado fuera del EEE sin designación publicada de Representante en la UE (Art. 27 RGPD)."
         )
     if re.search(r"administrar\s+notificaciones[^.]{0,120}wonderpush", clean, re.IGNORECASE):
         red_flags.append(
+            "Unedited third-party widget UI text pasted into legal notice (WonderPush)."
+            if en else
             "Restos de interfaz de widget de terceros pegados sin depurar en el texto legal (WonderPush)."
         )
     if len(clean) < 1200:
-        red_flags.append(f"Documento extremadamente breve ({len(clean)} caracteres); posible página vacía o incompleta.")
+        red_flags.append(
+            f"Extremely short document ({len(clean)} chars); possibly an empty or incomplete page."
+            if en else
+            f"Documento extremadamente breve ({len(clean)} caracteres); posible página vacía o incompleta."
+        )
 
     # c1: Titular y contacto (NIF/CIF, domicilio, email)
     has_nif = _has_any(clean, [r"\b[A-HJNP-SUVW]\s*-?\s*\d{7,8}[A-J0-9]?\b", r"\b\d{8}\s*-?\s*[A-Z]\b", r"\bNIF\b|\bCIF\b|\bEIN\b"])
@@ -452,17 +507,22 @@ def evaluate_policy_text(text: str) -> RubricReport:
         )
     )
 
+    if en:
+        for c in criteria:
+            if c.code in _CRITERIA_EN:
+                c.name, c.recommendation = _CRITERIA_EN[c.code]
+
     total = sum(c.score for c in criteria)
     index_100 = round((total / 24.0) * 100.0, 1)
 
     if index_100 < 25:
-        band = "0-25 (Riesgo alto / Documentación deficiente)"
+        band = "0-25 (Critical Risk / Deficient documentation)" if en else "0-25 (Riesgo crítico / Documentación deficiente)"
     elif index_100 < 50:
-        band = "25-50 (Mercado central: Kit de Confianza)"
+        band = "25-50 (Low Maturity / Remediation needed)" if en else "25-50 (Madurez baja / Requiere adecuación)"
     elif index_100 < 75:
-        band = "50-75 (Candidato a DPO / Gobierno de IA)"
+        band = "50-75 (Medium Maturity / Adjustments recommended)" if en else "50-75 (Madurez media / Ajustes recomendados)"
     else:
-        band = "75-100 (Madurez alta: Socio / Auditoría avanzada)"
+        band = "75-100 (High Maturity / Solid compliance)" if en else "75-100 (Alta madurez / Cumplimiento sólido)"
 
     return RubricReport(
         total_score=total,

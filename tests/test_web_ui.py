@@ -190,6 +190,89 @@ class TestWebUI(unittest.TestCase):
             data = json.loads(resp.read().decode("utf-8"))
             self.assertIn("Despacho Ejemplo S.L.", data["markdown"])
 
+    def test_i18n_parity_and_dpia_tooltips(self) -> None:
+        import pathlib
+        import re
+        from legal_scanner.web_ui import HTML_APP
+
+        docs_html = (pathlib.Path(__file__).resolve().parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
+        expected_tips = [f"dpia_tip_{i}" for i in range(1, 10)] + [f"lia_tip_{i}" for i in range(1, 6)]
+
+        for label, html_src in [("web_ui.py", HTML_APP), ("docs/index.html", docs_html)]:
+            used_keys = set(re.findall(r'data-i18n(?:-(?:html|ph))?="([^"]+)"', html_src))
+            m_en = re.search(r"const I18N = \{\s*en:\s*\{(.*?)\n\s*\},\s*es:\s*\{(.*?)\n\s*\}\s*\};", html_src, re.S)
+            self.assertIsNotNone(m_en, f"I18N block not found in {label}")
+            en_keys = set(re.findall(r"(?:^|[,{])\s*([a-z0-9_]+)\s*:\s*['\"]", m_en.group(1), re.M))
+            es_keys = set(re.findall(r"(?:^|[,{])\s*([a-z0-9_]+)\s*:\s*['\"]", m_en.group(2), re.M))
+
+            self.assertEqual(en_keys, es_keys, f"EN/ES key mismatch in {label}: {en_keys ^ es_keys}")
+            missing_en = used_keys - en_keys
+            missing_es = used_keys - es_keys
+            self.assertFalse(missing_en, f"Missing EN keys in {label}: {missing_en}")
+            self.assertFalse(missing_es, f"Missing ES keys in {label}: {missing_es}")
+            for tip in expected_tips:
+                self.assertIn(tip, used_keys, f"Tooltip {tip} missing in {label}")
+
+    def test_backend_bilingual_payloads(self) -> None:
+        # 1. Spanish DPIA + LIA must return Spanish verdict_summary, criteria, art36, and LIA recs
+        req_dpia = urllib.request.Request(
+            self._url("/api/dpia"),
+            data=json.dumps({
+                "activity_name": "Portal Clientes",
+                "triggers": ["profiling", "large_scale"],
+                "likelihood": "high",
+                "severity": "high",
+                "controls_strength": "none",
+                "lia": {
+                    "purpose_clear": False,
+                    "strictly_necessary": True,
+                    "reasonable_expectation": False,
+                    "low_impact_or_mitigated": False,
+                    "opt_out_available": False,
+                },
+                "lang": "es",
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_dpia) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            r = data["report"]
+            self.assertIn("OBLIGATORIA", r["verdict_summary"])
+            self.assertIn("Consulta Previa AEPD", r["art36_consultation_note"])
+            self.assertIn("Evaluación, puntuación", r["triggered_criteria"][0]["title"])
+            self.assertTrue(any("interés legítimo" in rec.lower() for rec in r["lia"]["recommendations"]))
+
+        # 2. English policy evaluation must return English criterion names and red flags
+        req_eval = urllib.request.Request(
+            self._url("/api/evaluate"),
+            data=json.dumps({
+                "text": "Los datos serán tratados por , , , , según la LOPD 15/1999.",
+                "lang": "en",
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_eval) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            rub = data["rubric"]
+            self.assertEqual(rub["criteria"][0]["name"], "Controller & Contact")
+            self.assertTrue(any("Repealed law" in rf for rf in rub["red_flags"]))
+            self.assertIn("Critical Risk", rub["maturity_band"])
+
+        # 3. English ROPA with blank optional fields must not leak Spanish defaults
+        req_ropa = urllib.request.Request(
+            self._url("/api/ropa"),
+            data=json.dumps({"controller": "Acme Ltd.", "purpose": "Support", "lang": "en"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_ropa) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            self.assertNotIn("Datos identificativos", data["ropa_markdown"])
+            self.assertNotIn("No previstas", data["ropa_markdown"])
+            self.assertIn("None envisaged", data["ropa_markdown"])
+
 
 if __name__ == "__main__":
     unittest.main()
