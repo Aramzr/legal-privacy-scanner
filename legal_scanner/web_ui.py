@@ -794,6 +794,14 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         pEl.textContent = "Nested legal pages inspected (" + data.tech.pages_crawled.length + "): " + data.tech.pages_crawled.join(", ");
         infraDiv.appendChild(pEl);
       }
+      if (data.tech && data.tech.cookie_analysis && data.tech.cookie_analysis.length) {
+        const risky = data.tech.cookie_analysis.filter(c => c.issues && c.issues.length);
+        const cEl = document.createElement("div");
+        cEl.className = risky.length ? "alert alert-fail" : "alert alert-pass";
+        cEl.textContent = "Pre-consent Set-Cookie headers (" + data.tech.cookie_analysis.length + "): " +
+          data.tech.cookie_analysis.map(c => c.name + " [" + c.category + (c.issues.length ? " ⚠ " + c.issues.length + " issue(s)" : " ✓") + "]").join(", ");
+        infraDiv.appendChild(cEl);
+      }
       if (data.cross_check && data.cross_check.undisclosed_vendors && data.cross_check.undisclosed_vendors.length) {
         const el = document.createElement("div");
         el.className = "alert";

@@ -109,6 +109,32 @@ class TestTechAuditNestedCrawl(unittest.TestCase):
         self.assertIn("https://ejemplo.es/condicioneslegales", urls)
         self.assertNotIn("https://other.com/privacy", urls)
 
+    def test_analyze_set_cookie_headers_classification_and_flags(self) -> None:
+        from legal_scanner.tech_audit import analyze_set_cookie_headers
+
+        headers = [
+            "__cf_bm=abc123; Path=/; Secure; HttpOnly; SameSite=None; Max-Age=1800",
+            "PHPSESSID=xyz999; Path=/",
+            "_ga=GA1.2.123.456; Path=/; Max-Age=94608000; SameSite=Lax",
+            "_fbp=fb.1.123; Path=/; SameSite=None",
+        ]
+        res = analyze_set_cookie_headers(headers, is_https=True)
+        by_name = {c.name: c for c in res}
+
+        self.assertEqual(by_name["__cf_bm"].category, "necessary")
+        self.assertEqual(by_name["__cf_bm"].issues, [])
+
+        self.assertEqual(by_name["PHPSESSID"].category, "necessary")
+        self.assertTrue(any("Secure" in i for i in by_name["PHPSESSID"].issues))
+        self.assertTrue(any("HttpOnly" in i for i in by_name["PHPSESSID"].issues))
+
+        self.assertEqual(by_name["_ga"].category, "analytics")
+        self.assertTrue(any("LSSI" in i for i in by_name["_ga"].issues))
+        self.assertTrue(any("Duración excesiva" in i for i in by_name["_ga"].issues))
+
+        self.assertEqual(by_name["_fbp"].category, "marketing")
+        self.assertTrue(any("SameSite=None" in i for i in by_name["_fbp"].issues))
+
 
 if __name__ == "__main__":
     unittest.main()

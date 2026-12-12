@@ -96,6 +96,14 @@ def format_terminal_report(
             lines.append(f"Forms: {tech.form_count} | Checkboxes: {tech.checkbox_count}")
             if tech.pages_crawled:
                 lines.append(f"Pages Crawled ({len(tech.pages_crawled)}): {', '.join(tech.pages_crawled)}")
+            if tech.cookie_analysis:
+                lines.append(f"Set-Cookie Analysis ({len(tech.cookie_analysis)}):")
+                for ck in tech.cookie_analysis:
+                    flags = f"Secure={'Y' if ck.secure else 'N'}, HttpOnly={'Y' if ck.httponly else 'N'}, SameSite={ck.samesite or 'None'}"
+                    life = f", {int(ck.max_age_days)}d" if ck.max_age_days is not None else ", session"
+                    lines.append(f"  - {ck.name} [{ck.category.upper()} / {ck.vendor}] ({flags}{life})")
+                    for iss in ck.issues:
+                        lines.append(f"      ! {iss}")
         lines.append("-" * 78)
 
     if rubric is not None:
@@ -224,6 +232,24 @@ def format_markdown_report(
                 "",
             ]
         )
+        if tech.cookie_analysis:
+            md.extend(
+                [
+                    "#### Análisis de Cabeceras `Set-Cookie` Previas al Consentimiento",
+                    "",
+                    "| Cookie | Categoría | Proveedor | Secure | HttpOnly | SameSite | Duración | Alertas (LSSI / Art. 32) |",
+                    "|---|---|---|---|---|---|---:|---|",
+                ]
+            )
+            for ck in tech.cookie_analysis:
+                life = f"{int(ck.max_age_days)}d" if ck.max_age_days is not None else "Sesión"
+                alerts = "; ".join(ck.issues) if ck.issues else "OK"
+                md.append(
+                    f"| `{ck.name}` | **{ck.category}** | {ck.vendor} | "
+                    f"{'Sí' if ck.secure else 'No'} | {'Sí' if ck.httponly else 'No'} | "
+                    f"{ck.samesite or 'No definido'} | {life} | {alerts} |"
+                )
+            md.append("")
 
     if rubric is not None:
         md.extend(

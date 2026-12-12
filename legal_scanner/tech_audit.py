@@ -9,6 +9,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -88,6 +90,124 @@ class _HTMLInspector(HTMLParser):
 
 
 @dataclass
+class AnalyzedCookie:
+    name: str
+    category: str  # "necessary" | "analytics" | "marketing" | "preferences" | "unknown"
+    vendor: str
+    secure: bool
+    httponly: bool
+    samesite: Optional[str]
+    max_age_days: Optional[float]
+    issues: List[str] = field(default_factory=list)
+
+
+_COOKIE_RULES: List[Tuple[str, str, str]] = [
+    # (regex_pattern, category, vendor)
+    (r"^(?:__cf_bm|cf_clearance|__cflb|__cfruid)$", "necessary", "Cloudflare"),
+    (r"^(?:phpsessid|jsessionid|aspsessionid|asp\.net_sessionid|laravel_session|connect\.sid|sessionid|sid)$", "necessary", "Session / Platform"),
+    (r"^(?:csrftoken|csrf_token|xsrf-token|__requestverificationtoken)$", "necessary", "Security / CSRF"),
+    (r"^(?:awsalb|awsalbcors|route|bigipserver|incap_ses_|visid_incap_)", "necessary", "Load Balancer / WAF"),
+    (r"^(?:cookieconsent|cmplz_|optanonconsent|optanonalertboxclosed|cookieyes-consent|didomi_token|moove_gdpr_popup|borlabs-cookie|cookiebot|euconsent-v2)", "necessary", "CMP / Consent"),
+    (r"^(?:_ga|_ga_|_gid|_gat|_gac_)", "analytics", "Google Analytics"),
+    (r"^(?:_clck|_clsk|clck|clsk|anonchk|sm|mruid)$", "analytics", "Microsoft Clarity"),
+    (r"^(?:_hj|_hjid|_hjsession)", "analytics", "Hotjar"),
+    (r"^(?:_pk_id|_pk_ses|ajs_|mp_|_ym_|amplitude_)", "analytics", "Web Analytics"),
+    (r"^(?:_fbp|_fbc|fr|sb|datr)$", "marketing", "Meta / Facebook"),
+    (r"^(?:_gcl_|ide|nid|dsid|flc|aid|taid|exchange_uid)", "marketing", "Google Ads / DoubleClick"),
+    (r"^(?:_uet|_uetsid|_uetvid|muid)$", "marketing", "Microsoft Advertising"),
+    (r"^(?:_tt_|_ttp|ttwid)$", "marketing", "TikTok Ads"),
+    (r"^(?:li_gc|bcookie|lidc|analyticsync|user_match_history)$", "marketing", "LinkedIn"),
+    (r"^(?:hubspotutk|__hstc|__hssc|__hssrc)$", "marketing", "HubSpot"),
+    (r"^(?:lang|locale|language|theme|currency|timezone|wp-wpml_current_language)$", "preferences", "Site Preferences"),
+]
+
+
+def _classify_cookie(name: str) -> Tuple[str, str]:
+    low = name.strip().lower()
+    for pat, cat, vendor in _COOKIE_RULES:
+        if re.search(pat, low, re.IGNORECASE):
+            return cat, vendor
+    if any(k in low for k in ("sess", "csrf", "xsrf", "auth", "token")):
+        return "necessary", "Session / Security"
+    return "unknown", "Unknown"
+
+
+def analyze_set_cookie_headers(set_cookies: List[str], is_https: bool = True) -> List[AnalyzedCookie]:
+    """Parse HTTP Set-Cookie headers for category, security attributes, lifetime, and LSSI/RGPD issues."""
+    analyzed: List[AnalyzedCookie] = []
+    seen: set[str] = set()
+    now = datetime.now(timezone.utc)
+
+    for raw in set_cookies:
+        if "=" not in raw:
+            continue
+        parts = [p.strip() for p in raw.split(";") if p.strip()]
+        if not parts:
+            continue
+        name = parts[0].split("=", 1)[0].strip()
+        if not name or name in seen:
+            continue
+        seen.add(name)
+
+        secure = False
+        httponly = False
+        samesite: Optional[str] = None
+        max_age_days: Optional[float] = None
+
+        for attr in parts[1:]:
+            low_attr = attr.lower()
+            if low_attr == "secure":
+                secure = True
+            elif low_attr == "httponly":
+                httponly = True
+            elif low_attr.startswith("samesite="):
+                val = attr.split("=", 1)[1].strip()
+                samesite = val.capitalize() if val else None
+            elif low_attr.startswith("max-age="):
+                try:
+                    secs = int(attr.split("=", 1)[1].strip())
+                    max_age_days = round(max(0, secs) / 86400.0, 1)
+                except ValueError:
+                    pass
+            elif low_attr.startswith("expires=") and max_age_days is None:
+                try:
+                    exp_dt = parsedate_to_datetime(attr.split("=", 1)[1].strip())
+                    if exp_dt.tzinfo is None:
+                        exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+                    delta_days = (exp_dt - now).total_seconds() / 86400.0
+                    max_age_days = round(max(0.0, delta_days), 1)
+                except Exception:
+                    pass
+
+        category, vendor = _classify_cookie(name)
+        issues: List[str] = []
+        if category in ("analytics", "marketing"):
+            issues.append(f"Cookie no esencial ({category}/{vendor}) emitida antes del consentimiento (Art. 22.2 LSSI).")
+        if is_https and not secure:
+            issues.append("Falta atributo Secure en sitio HTTPS (Art. 32 RGPD).")
+        if category == "necessary" and any(k in name.lower() for k in ("sess", "auth", "token")) and not httponly:
+            issues.append("Cookie de sesión/autenticación sin atributo HttpOnly (riesgo XSS).")
+        if samesite == "None" and not secure:
+            issues.append("SameSite=None sin atributo Secure (rechazada por navegadores modernos).")
+        if max_age_days is not None and max_age_days > 730:
+            issues.append(f"Duración excesiva ({int(max_age_days)} días > 24 meses; criterio AEPD).")
+
+        analyzed.append(
+            AnalyzedCookie(
+                name=name,
+                category=category,
+                vendor=vendor,
+                secure=secure,
+                httponly=httponly,
+                samesite=samesite,
+                max_age_days=max_age_days,
+                issues=issues,
+            )
+        )
+    return analyzed
+
+
+@dataclass
 class TechAuditResult:
     url: str
     final_url: str
@@ -106,6 +226,7 @@ class TechAuditResult:
     error: Optional[str] = None
     waf_blocked: bool = False
     pages_crawled: List[str] = field(default_factory=list)
+    cookie_analysis: List[AnalyzedCookie] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -257,8 +378,7 @@ def fetch_and_inspect(
         "X-Frame-Options": "x-frame-options" in {k.lower() for k in headers.keys()},
     }
 
-    set_cookies = headers.get_all("Set-Cookie") or []
-    cookie_names = [c.split("=", 1)[0].strip() for c in set_cookies if "=" in c]
+    set_cookies = list(headers.get_all("Set-Cookie") or [])
 
     inspector = _HTMLInspector(final_url)
     inspector.feed(html)
@@ -306,6 +426,7 @@ def fetch_and_inspect(
             if sub_norm in seen_urls and sub_norm != sub_url:
                 continue
             seen_urls.add(sub_norm)
+            set_cookies.extend(sub_headers.get_all("Set-Cookie") or [])
             sub_html = sub_raw.decode("utf-8", errors="replace")
             sub_insp = _HTMLInspector(sub_final)
             sub_insp.feed(sub_html)
@@ -321,6 +442,8 @@ def fetch_and_inspect(
                     cmps.append(name)
 
     extracted_text = "\n".join(text_sections)
+    cookie_analysis = analyze_set_cookie_headers(set_cookies, is_https=final_url.startswith("https://"))
+    cookie_names = [c.name for c in cookie_analysis]
 
     return TechAuditResult(
         url=url,
@@ -338,4 +461,5 @@ def fetch_and_inspect(
         privacy_links=privacy_links[:12],
         extracted_text=extracted_text,
         pages_crawled=pages_crawled,
+        cookie_analysis=cookie_analysis,
     )
