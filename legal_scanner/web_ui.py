@@ -941,7 +941,6 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         }
       }
     }
-    setLang(localStorage.getItem("lps_lang") || "en");
 
     let lastPayload = null;
     let lastMarkdown = "";
@@ -1362,6 +1361,8 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
       const d = lastRopaPayload.input_data || {};
       triggerDownload(buildFilename(d.controller, d.purpose, "ropa_art30", "rat_art30", "csv"), lastRopaPayload.ropa_csv, "text/csv");
     }
+
+    setLang(localStorage.getItem("lps_lang") || "en");
   </script>
 </body>
 </html>
