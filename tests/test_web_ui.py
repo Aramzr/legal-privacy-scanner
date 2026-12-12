@@ -196,7 +196,11 @@ class TestWebUI(unittest.TestCase):
         from legal_scanner.web_ui import HTML_APP
 
         docs_html = (pathlib.Path(__file__).resolve().parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
-        expected_tips = [f"dpia_tip_{i}" for i in range(1, 10)] + [f"lia_tip_{i}" for i in range(1, 6)]
+        expected_tips = (
+            [f"dpia_tip_{i}" for i in range(1, 10)]
+            + [f"lia_tip_{i}" for i in range(1, 6)]
+            + ["dpia_tip_lik", "dpia_tip_sev", "dpia_tip_ctrl"]
+        )
 
         for label, html_src in [("web_ui.py", HTML_APP), ("docs/index.html", docs_html)]:
             used_keys = set(re.findall(r'data-i18n(?:-(?:html|ph))?="([^"]+)"', html_src))

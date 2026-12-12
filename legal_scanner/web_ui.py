@@ -460,7 +460,7 @@ HTML_APP = r"""<!DOCTYPE html>
 
         <div class="grid-2" style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--border);">
           <div>
-            <label for="dpia-likelihood" data-i18n="t2_lik_lbl">Risk Likelihood</label>
+            <label for="dpia-likelihood" class="tip-wrap" style="align-items:center;"><span data-i18n="t2_lik_lbl">Risk Likelihood</span><span class="tip-icon" aria-hidden="true">?</span><span class="tip-bubble" role="tooltip" data-i18n="dpia_tip_lik"></span></label>
             <select id="dpia-likelihood">
               <option value="low" data-i18n="opt_low">Low</option>
               <option value="medium" selected data-i18n="opt_med">Medium</option>
@@ -468,7 +468,7 @@ HTML_APP = r"""<!DOCTYPE html>
             </select>
           </div>
           <div>
-            <label for="dpia-severity" data-i18n="t2_sev_lbl">Impact Severity</label>
+            <label for="dpia-severity" class="tip-wrap" style="align-items:center;"><span data-i18n="t2_sev_lbl">Impact Severity</span><span class="tip-icon" aria-hidden="true">?</span><span class="tip-bubble" role="tooltip" data-i18n="dpia_tip_sev"></span></label>
             <select id="dpia-severity">
               <option value="low" data-i18n="opt_low">Low</option>
               <option value="medium" selected data-i18n="opt_med">Medium</option>
@@ -476,7 +476,7 @@ HTML_APP = r"""<!DOCTYPE html>
             </select>
           </div>
           <div>
-            <label for="dpia-controls" data-i18n="t2_ctrl_str_lbl">Safeguards / Controls Applied</label>
+            <label for="dpia-controls" class="tip-wrap" style="align-items:center;"><span data-i18n="t2_ctrl_str_lbl">Safeguards / Controls Applied</span><span class="tip-icon" aria-hidden="true">?</span><span class="tip-bubble" role="tooltip" data-i18n="dpia_tip_ctrl"></span></label>
             <select id="dpia-controls">
               <option value="none" data-i18n="ctrl_none">None</option>
               <option value="partial" selected data-i18n="ctrl_part">Partial</option>
@@ -741,6 +741,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         dpia_tip_8: "Deploying new technologies whose privacy impact is uncertain or high (e.g. generative AI / LLMs, facial recognition, fingerprint/biometric access, or IoT sensors).",
         dpia_tip_9: "Sending data outside the EEA without an adequacy decision (Ch. V GDPR), or processing that prevents a person from exercising a right or accessing a contract/service.",
         t2_lik_lbl: "Risk Likelihood", t2_sev_lbl: "Impact Severity", t2_ctrl_str_lbl: "Safeguards / Controls Applied",
+        dpia_tip_lik: "How likely is a privacy incident (breach, misuse, or unauthorized access) to occur BEFORE safeguards? Low = rare/unlikely; Medium = plausible; High = frequent or exposed to internet/third parties.",
+        dpia_tip_sev: "How serious would the harm be for individuals if an incident occurs? Low = minor inconvenience; Medium = financial/reputational stress; High = identity theft, discrimination, health harm, or legal loss.",
+        dpia_tip_ctrl: "Measures applied to reduce Inherent Risk (Likelihood × Severity) down to Residual Risk. Strong controls (encryption, RBAC, minimization) reduce risk more. If Residual Risk stays HIGH, Art. 36 GDPR requires prior AEPD consultation.",
         opt_low: "Low", opt_med: "Medium", opt_high: "High",
         ctrl_none: "None", ctrl_part: "Partial", ctrl_strong: "Strong (Encryption + RBAC + Minimization)",
         t2_lia_toggle: "Include Art. 6.1.f Legitimate Interest Assessment (LIA)",
@@ -843,6 +846,9 @@ python3 -m legal_scanner ropa --controller "Despacho S.L." --purpose "Contacto w
         dpia_tip_8: "Uso de tecnologías nuevas cuyo impacto en privacidad sea alto o incierto (ej. IA generativa / LLMs, reconocimiento facial, acceso por huella/biometría o sensores IoT).",
         dpia_tip_9: "Enviar datos fuera del EEE sin decisión de adecuación (Cap. V RGPD), o tratamientos que impidan a una persona ejercer un derecho o acceder a un servicio/contrato.",
         t2_lik_lbl: "Probabilidad del Riesgo", t2_sev_lbl: "Gravedad del Impacto", t2_ctrl_str_lbl: "Salvaguardas / Controles Aplicados",
+        dpia_tip_lik: "¿Qué probabilidad hay de que ocurra un incidente (brecha, uso indebido o acceso no autorizado) ANTES de aplicar medidas? Baja = improbable; Media = posible; Alta = frecuente o expuesto a internet/terceros.",
+        dpia_tip_sev: "¿Qué daño sufrirían las personas si ocurre el incidente? Baja = molestia menor; Media = perjuicio económico o estrés; Alta = suplantación de identidad, discriminación, daño a la salud o pérdida de derechos.",
+        dpia_tip_ctrl: "Controles aplicados para bajar el Riesgo Inherente (Probabilidad × Gravedad) a Riesgo Residual. Controles fuertes (cifrado, RBAC, minimización) reducen más el riesgo. Si el Residual sigue siendo ALTO, el Art. 36 RGPD exige consulta previa a la AEPD.",
         opt_low: "Baja", opt_med: "Media", opt_high: "Alta",
         ctrl_none: "Ninguno", ctrl_part: "Parciales", ctrl_strong: "Fuertes (Cifrado + RBAC + Minimización)",
         t2_lia_toggle: "Incluir Juicio de Ponderación de Interés Legítimo (LIA — Art. 6.1.f)",
